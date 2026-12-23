@@ -71,7 +71,7 @@ Each concept in `c` is `at,video,start,end,key,title`. `at` is the second in the
 - **Speed** 0.75× to 2× for the lecture, the concept clips and the voices.
 - **Quality** Auto, 480p, 720p or 1080p. YouTube ignores quality requests from other sites, but it picks the quality by the size of its player. So the page draws the player at the size that gives the wanted quality and scales it to fit (`fit()` in `index.html`). A change takes a few seconds, and going down only affects video that is not loaded yet.
 - **Next and Previous** find the current clip in `parts.json` by video, start and end.
-- **Full screen** uses the page's own button, so concept clips and texts stay visible. On a phone held sideways the video fills the screen.
+- **Full screen** uses the page's own button, so concept clips and texts stay visible. On a phone held sideways the video fills the screen. In both, the bar and the mouse pointer hide after 3 seconds without a move, a tap or a key. A clear layer (`#cv`) keeps the mouse off YouTube's frame, so its title stays away; it steps aside when the video's time stands still, because an advertisement may need a click.
 
 Remembered on each device (browser `localStorage`): `speed`, `quality`, `min` (minimised), `auto` (the checkbox), `text` (Hinglish or English), `voice` (Hindi or English).
 
@@ -200,6 +200,7 @@ If a change goes wrong, open the file on GitHub, choose *History*, and take back
 - Quality changes the picture after a few seconds, also inside a concept clip and in full screen.
 - Speed, quality, minimise and the checkbox are remembered after a reload.
 - The easy version opens, speaks and closes.
+- In full screen and on a phone held sideways, the bar hides while playing, comes back on a move or tap, and stays while paused.
 - Phone upright, phone sideways, computer, full screen.
 
 ## 8. Good to know
