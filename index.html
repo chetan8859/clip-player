@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex">
-<title>Clip player</title>
+<meta name="theme-color" content="#10151f"><title>Clip player</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#10151f;color:#eef2f8;font:16px/1.45 system-ui,"Segoe UI","Noto Sans",sans-serif}
 main{max-width:1180px;margin:auto;padding:12px 16px 32px}h1{font-size:20px;margin:6px 0 10px}
@@ -11,26 +11,43 @@ main{max-width:1180px;margin:auto;padding:12px 16px 32px}h1{font-size:20px;margi
 #cl{border:4px solid #ffb020;border-radius:10px;overflow:hidden;background:#000}
 #tag{background:#ffb020;color:#201400;font-weight:600;padding:8px 12px;border-radius:8px;margin:10px 0}
 #nx2{display:flex;flex-direction:column;max-width:90%}.over{position:absolute;inset:0;background:#0b0f18ee;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:16px}
-#ex{background:#13231b;border:2px solid #57c785;border-radius:10px;padding:16px 18px;margin:0 0 12px}#ex b{color:#8fe3b0;font-size:18px}#xt{font-size:clamp(17px,2vw,21px);line-height:1.6;max-width:46em;margin:10px 0}
+#ex{background:#13231b;border:2px solid #57c785;border-radius:10px;padding:16px 18px;margin:0 0 12px}#xh{color:#8fe3b0;font-size:18px;flex:1 1 0;min-width:0}#ex .row{margin:0}#ex .row+.row{margin-top:10px}#ex.min{padding:8px 10px}#ex.min .full,#ex:not(.min) #vp{display:none}#vh{display:block;color:#ffcf7a}#vh:not(:empty){margin-top:8px}#ex.min #xh{font-size:15px;line-height:1.25}#ex.min .row{flex-wrap:nowrap}#ex.min button{white-space:nowrap;padding:8px 12px}#xt{font-size:clamp(17px,2vw,21px);line-height:1.6;max-width:46em;margin:10px 0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
 button,.b,select{font:inherit;color:#eef2f8;background:#26324a;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;text-decoration:none}
 button:focus-visible,.b:focus-visible,select:focus-visible{outline:3px solid #ffb020}.p{background:#2f6fed}button.on{background:#1f8a50}
 .bar{height:6px;background:#26324a;border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:#2f6fed}
 ol{padding-left:22px}li{margin:6px 0}li button{min-height:36px;padding:5px 10px;text-align:left}small{color:#a9b5c9}
 #nav{border-top:1px solid #26324a;padding-top:12px}#nav button{flex:1 1 260px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}#nav #nx,#nx2{background:#2f6fed}#nav small,#nx2 small{color:#d5def0}
+#sp{gap:6px}#sp button{min-width:56px;padding:8px 6px}
+.stage #ex{position:absolute;left:8px;right:8px;bottom:8px;margin:0;max-height:calc(100% - 16px);overflow:auto;z-index:2}
+.stage:fullscreen{max-height:none;width:100vw;height:100vh;border-radius:0}.stage:-webkit-full-screen{max-height:none;width:100vw;height:100vh;border-radius:0}
+/* phones: video first, edge to edge */
+@media (max-width:700px),(max-height:500px) and (orientation:landscape){
+ main{display:flex;flex-direction:column;padding:0 12px 28px}main>*{order:9}
+ .stage{order:1;margin:0 -12px;border-radius:0;max-height:none;flex:none}.bar{order:2;margin:0 -12px;border-radius:0;flex:none}
+ #tag{order:3;margin:10px 0 0;font-size:15px}h1{order:4;font-size:17px;line-height:1.3;margin:10px 0}main>#ex{order:5;padding:12px}#sp{order:6;margin:4px 0 0}#nav{order:7;margin:12px 0 0}
+ #xt{font-size:17px;line-height:1.55;margin:10px 0 0}#ex:not(.min) #xn{flex:1 1 100%;order:1}#ex .v{flex:1 1 0;padding:8px 6px;font-size:15px}
+ #sp{display:grid;grid-template-columns:repeat(6,1fr)}#sp small{grid-column:1/-1}#sp button{min-width:0;padding:8px 0}
+ #nav{flex-wrap:nowrap;align-items:stretch}#nav button{flex:1 1 0;min-width:0;padding:10px 12px;font-size:15px}#nav span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ #ctl{display:grid;grid-template-columns:1fr 1fr}#ctl>*{width:100%;text-align:center;font-size:15px}#ctl #back,#ctl #al{grid-column:1/-1}#ctl #al{text-align:left;padding:8px 0}#auto{width:22px;height:22px;vertical-align:-5px}
+ .over{gap:8px;padding:8px}.over .row{margin:0;flex-wrap:nowrap}.over button{padding:8px 12px;font-size:15px}#em{font-size:14px}#nx2 span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ ol{padding-left:24px}li button{min-height:44px;width:100%}}
+@media (max-width:700px) and (orientation:portrait){.stage{position:sticky;top:0;z-index:5}.bar{position:sticky;top:56.25vw;z-index:5}}
+@media (max-height:500px) and (orientation:landscape){.stage{aspect-ratio:auto;height:100vh;height:100dvh}.stage #xt{font-size:16px;line-height:1.45}}
+@media (max-width:350px){.tx{display:none}#ex .row{gap:6px}#ex.min #xh{font-size:13px}#ex.min button{padding:8px;font-size:14px}#ex .v{font-size:14px;padding:6px 4px}}
 </style></head><body><main>
 <h1 id="ti">Clip player</h1>
 <div id="tag" hidden></div>
-<section id="ex" hidden aria-live="polite"><b id="xh"></b><p id="xt"></p>
-<div class="row"><button id="vhi">🔊 हिंदी में सुनें</button><button id="ven">🔊 Listen in English</button>
-<label>Text <select id="lang"><option value="hinglish">Hinglish</option><option value="en">English</option></select></label>
-<button class="p" id="xn"></button></div></section>
-<div class="stage"><div class="layer"><div id="q"></div></div><div class="layer" id="cl" hidden><div id="c"></div></div>
+<section id="ex" hidden aria-live="polite"><div class="row"><b id="xh"></b><button class="p" id="xn"></button><button id="vp"></button><button id="mn" aria-controls="xb"></button></div>
+<div class="full" id="xb"><div class="row" style="margin-top:10px"><button class="v" id="vhi">🔊 हिंदी में सुनें</button><button class="v" id="ven">🔊 Listen in English</button>
+<label><span class="tx">Text </span><select id="lang"><option value="hinglish">Hinglish</option><option value="en">English</option></select></label></div><small id="vh"></small><p id="xt"></p></div></section>
+<div class="stage" id="st"><div class="layer"><div id="q"></div></div><div class="layer" id="cl" hidden><div id="c"></div></div>
 <div class="over" id="end" hidden><div id="em">Clip finished</div><button id="nx2" hidden></button><div class="row"><button class="p" id="again">Play again</button><button id="keep">Keep this tab open</button></div></div>
 <div class="over" id="tap" hidden><button class="p" id="go">▶ Play clip</button></div></div>
 <div class="bar"><i id="pr"></i></div>
+<div class="row" id="sp" role="group" aria-label="Speed"><small>Speed</small></div>
 <nav class="row" id="nav" aria-label="Lecture parts" hidden><button id="pv"></button><button id="nx"></button></nav>
-<div class="row"><button id="back" class="p" hidden>Skip, back to the question</button><button id="easy" hidden>💡 Easy version</button><button id="re">Restart clip</button>
+<div class="row" id="ctl"><button id="back" class="p" hidden>Skip, back to the question</button><button id="easy" hidden>💡 Easy version</button><button id="re">Restart clip</button><button id="fs" hidden>⛶ Full screen</button>
 <label id="al" hidden><input type="checkbox" id="auto" checked> Play each concept when the question needs it</label>
 <a class="b" id="yt" target="_blank" rel="noopener">Open on YouTube</a></div>
 <div id="li" hidden><b>Concepts used in this question</b><ol id="ol"></ol></div>
@@ -49,34 +66,57 @@ const cs=(h.get('c')||'').split('|').filter(Boolean).map(x=>{const a=x.split(','
 const f=t=>[t/3600|0,(t/60|0)%60,t%60|0].map((x,i)=>i?String(x).padStart(2,'0'):x).join(':');
 let Q,C,cReady=false,cur=null,ended=false,timer=null,waitEasy=false;   // cur: concept being shown inside a question
 let ex=null,exEnd=0;                                                    // ex: explanation on screen {k,d,next,hold}
-const books={},au=$('au');au.muted=mute;au.onplaying=()=>$('msg').textContent='';$('lang').value=store.get('text','hinglish');
+const books={},au=$('au');au.muted=mute;au.onplaying=()=>$('vh').textContent='';$('lang').value=store.get('text','hinglish');
 addEventListener('hashchange',()=>location.reload());
 $('ti').textContent=clip.n;document.title=clip.n;
 
 function stopClose(){clearInterval(timer);timer=null}
 function closeIn(n,say,rest){stopClose();say(n);timer=setInterval(()=>{if(--n>0)return say(n);stopClose();rest();window.close()},1000)}
 
+// ---- speed: one choice for the lecture, the concept clips and the voices; remembered on this device
+const RATES=[.75,1,1.25,1.5,1.75,2];let rate=+store.get('speed','1');if(!(rate>=.25&&rate<=2))rate=1;
+function paint(){for(const b of $('sp').querySelectorAll('button')){const on=+b.value===rate;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
+function setRate(p){if(p&&p.setPlaybackRate&&p.getPlaybackRate()!==rate)p.setPlaybackRate(rate)}
+function speed(x){rate=x;store.set('speed',x);au.defaultPlaybackRate=au.playbackRate=x;setRate(Q);if(cReady)setRate(C);paint()}
+for(const x of RATES){const b=document.createElement('button');b.value=x;b.textContent=x+'×';b.onclick=()=>speed(x);$('sp').append(b)}
+au.defaultPlaybackRate=au.playbackRate=rate;paint();
+// a speed picked in YouTube's own menu counts too, once this page has set its speed on that video
+const own=new Set(),rated=e=>{if(own.has(e.target)&&e.data!==rate)speed(e.data)};
+
+// ---- full screen and phone layout: the explanation sits on the video when nothing else is on screen
+const st=$('st'),land=matchMedia('(max-height:500px) and (orientation:landscape)'),phone=matchMedia('(max-width:700px)'),canFs=!!(st.requestFullscreen||st.webkitRequestFullscreen);
+const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function place(){const inside=full()===st||land.matches,x=$('ex');if(inside!==(x.parentNode===st))inside?st.append(x):st.before(x);$('fs').textContent=full()===st?'Leave full screen':'⛶ Full screen'}
+land.addEventListener('change',place);for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,place);place();
+$('fs').hidden=!canFs;$('fs').onclick=async()=>{if(full())return(document.exitFullscreen||document.webkitExitFullscreen).call(document);try{await(st.requestFullscreen||st.webkitRequestFullscreen).call(st);await screen.orientation.lock('landscape')}catch{}};
+
 // ---- easy explanations
+let min=store.get('min','0')==='1';
+function fold(m){min=m;$('ex').classList.toggle('min',m);$('mn').textContent=m?'Open':'－ Minimise';$('mn').setAttribute('aria-expanded',!m);if(ex)$('xn').textContent=m?ex.label.replace(/ the (concept )?/,' '):ex.label}
+// the voice button of the minimised bar: pause, go on, or start again
+const vp=()=>{const p=!au.paused;$('vp').textContent=p?'⏸':'🔊';$('vp').setAttribute('aria-label',p?'Pause voice':'Play voice')};for(const n of['play','pause'])au.addEventListener(n,vp);vp();
+$('vp').onclick=()=>{keepEx();if(!au.paused)au.pause();else if(exEnd&&au.currentTime<exEnd&&au.readyState>1)au.play();else speak(store.get('voice','hi'))};
+$('mn').onclick=()=>{fold(!min);store.set('min',min?'1':'0');keepEx()};
 async function book(k){const n=k.slice(0,2);if(!books[n]){const r=await fetch('a/'+n+'.json');if(!r.ok)throw 0;books[n]=await r.json()}return books[n][k]}
 function draw(){if(ex)$('xt').textContent=ex.d?ex.d[$('lang').value]||ex.d.en:''}
-async function explain(k,label,next,hold){
- stopVoice();const me=ex={k,d:null,next,hold};$('xh').textContent=k.includes('-Q')?'Why this concept here?':'Easy version';$('xn').textContent=label;$('xt').textContent='';$('ex').hidden=false;$('ex').scrollIntoView({block:'nearest'});
+async function explain(k,label,next,hold,open){
+ stopVoice();const me=ex={k,d:null,next,hold,label};$('xh').textContent=k.includes('-Q')?'Why this concept here?':'Easy version';fold(!open&&store.get('min','0')==='1');$('xt').textContent='';$('ex').hidden=false;$('tap').hidden=true;$('ex').scrollTop=0;if(phone.matches||land.matches)scrollTo(0,0);else $('ex').scrollIntoView({block:'nearest'});
  try{me.d=await book(k);if(!me.d)throw 0}catch{if(ex===me)leave();return}
  if(ex!==me)return;draw();speak(store.get('voice','hi'));
 }
 function speak(l){if(!ex||!ex.d)return;const t=ex.d.t&&ex.d.t[l];if(!t)return;stopClose();const src='a/'+ex.k.slice(0,2)+'.'+l+'.m4a',me=ex;
  $('vhi').classList.toggle('on',l==='hi');$('ven').classList.toggle('on',l==='en');exEnd=t[1];
- const go=()=>{if(ex!==me)return;au.currentTime=t[0];au.play().catch(()=>{$('msg').textContent='Press a voice button to listen.'})};
+ const go=()=>{if(ex!==me)return;au.currentTime=t[0];au.play().catch(()=>{$('vh').textContent='Tap a voice button to listen.'})};
  if(au.dataset.s!==src){au.dataset.s=src;au.src=src;au.addEventListener('loadedmetadata',go,{once:true});au.load()}else go()}
 function stopVoice(){au.pause();exEnd=0;$('vhi').classList.remove('on');$('ven').classList.remove('on')}
-function leave(){const e=ex;ex=null;stopVoice();stopClose();$('ex').hidden=true;$('msg').textContent='';if(e&&e.next)e.next()}
+function leave(){const e=ex;ex=null;stopVoice();stopClose();$('ex').hidden=true;$('vh').textContent='';if(e&&e.next)e.next()}
 setInterval(()=>{if(!exEnd||au.paused||au.currentTime<exEnd)return;stopVoice();if(!ex)return;
  // inside a question the concept clip follows by itself; an explanation opened from the notes waits, then closes
  if(ex.hold)closeIn(20,n=>$('xh').textContent=(ex.k.includes('-Q')?'Why this concept here?':'Easy version')+' (closing in '+n+')',()=>{});else if(cur)leave()},100);
 $('lang').onchange=()=>{store.set('text',$('lang').value);keepEx();draw()};
 function keepEx(){if(ex&&timer){stopClose();$('xh').textContent=ex.k.includes('-Q')?'Why this concept here?':'Easy version'}}
 $('vhi').onclick=()=>{store.set('voice','hi');keepEx();speak('hi')};$('ven').onclick=()=>{store.set('voice','en');keepEx();speak('en')};$('xn').onclick=leave;
-$('easy').onclick=()=>{if(!Q||!Q.pauseVideo)return;Q.pauseVideo();stopClose();$('end').hidden=true;explain(clip.k,'▶ Back to the clip',()=>{if(ended)again();else Q.playVideo()},false)};
+$('easy').onclick=()=>{if(!Q||!Q.pauseVideo)return;Q.pauseVideo();stopClose();$('end').hidden=true;explain(clip.k,'▶ Back to the clip',()=>{if(ended)again();else Q.playVideo()},false,true)};
 
 // ---- next / previous part of the lecture: parts.json lists every clip in the order of the PDFs
 async function parts(){
@@ -99,19 +139,19 @@ else{
  parts();
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
 }
-const vars=(s,a)=>({start:s,autoplay:a,rel:0,playsinline:1,cc_load_policy:0,mute:mute?1:0});
+const vars=(s,a)=>({start:s,autoplay:a,rel:0,playsinline:1,fs:canFs?0:1,cc_load_policy:0,mute:mute?1:0});
 window.onYouTubeIframeAPIReady=()=>{
- Q=new YT.Player('q',{videoId:clip.v,playerVars:vars(clip.s,waitEasy?0:1),events:{onReady:()=>{setInterval(tick,200);if(waitEasy)return;Q.playVideo();setTimeout(()=>{if(!cur&&!ex&&!ended&&![1,3].includes(Q.getPlayerState()))$('tap').hidden=false},2500)},onStateChange:e=>{if(e.data===1){$('tap').hidden=true;if(waitEasy){waitEasy=false;if(ex){ex.next=null;leave()}}}},onError:e=>$('msg').textContent='YouTube could not play this clip (code '+e.data+'). Use Open on YouTube.'}});
+ Q=new YT.Player('q',{videoId:clip.v,playerVars:vars(clip.s,waitEasy?0:1),events:{onReady:()=>{setInterval(tick,200);if(waitEasy)return;Q.playVideo();setTimeout(()=>{if(!cur&&!ex&&!ended&&![1,3].includes(Q.getPlayerState()))$('tap').hidden=false},2500)},onPlaybackRateChange:rated,onStateChange:e=>{if(e.data===1){$('tap').hidden=true;setRate(Q);own.add(Q);waitEasy=false;if(ex&&!cur){ex.next=null;leave();if(ended)again()}}},onError:e=>$('msg').textContent='YouTube could not play this clip (code '+e.data+'). Use Open on YouTube.'}});
 };
-function show(c){if(!Q||!Q.pauseVideo)return;if(ex){ex.next=null;leave()}cur=c;c.done=true;ended=false;stopClose();$('end').hidden=true;Q.pauseVideo();if(cReady)C.pauseVideo();$('cl').hidden=true;$('tag').hidden=$('back').hidden=false;$('tag').textContent='Concept needed here: '+c.n;
+function show(c){if(!Q||!Q.pauseVideo)return;if(ex){ex.next=null;leave()}cur=c;c.done=true;ended=false;stopClose();$('end').hidden=$('tap').hidden=true;Q.pauseVideo();if(cReady)C.pauseVideo();$('cl').hidden=true;$('tag').hidden=$('back').hidden=false;$('tag').textContent='Concept needed here: '+c.n;
  if(c.k)explain(c.k,'▶ Go to the concept clip',()=>cur===c&&play(c),false);else play(c)}
-function play(c){$('cl').hidden=false;if(C){if(cReady)C.loadVideoById({videoId:c.v,startSeconds:c.s})}
- else C=new YT.Player('c',{videoId:c.v,playerVars:vars(c.s,1),events:{onReady:()=>{cReady=true;if(cur)C.loadVideoById({videoId:cur.v,startSeconds:cur.s})}}})}
+function play(c){$('cl').hidden=false;if(phone.matches||land.matches)scrollTo(0,0);if(C){own.delete(C);if(cReady)C.loadVideoById({videoId:c.v,startSeconds:c.s})}
+ else C=new YT.Player('c',{videoId:c.v,playerVars:vars(c.s,1),events:{onPlaybackRateChange:rated,onStateChange:e=>{if(e.data===1){setRate(C);own.add(C)}},onReady:()=>{cReady=true;if(cur)C.loadVideoById({videoId:cur.v,startSeconds:cur.s})}}})}
 function hideConcept(){cur=null;if(ex){ex.next=null;leave()}if(cReady)C.pauseVideo();$('cl').hidden=$('tag').hidden=$('back').hidden=true}
 function back(){if(!cur)return;hideConcept();Q.playVideo()}
 function tick(){
  if(ex)return;
- if(cur){if(cReady&&C.getVideoData&&C.getVideoData().video_id===cur.v){const t=C.getCurrentTime();if(t>=cur.e||C.getPlayerState()===0)back()}return}
+ if(cur){if(cReady&&C.getVideoData&&C.getVideoData()?.video_id===cur.v){const t=C.getCurrentTime();if(t>=cur.e||C.getPlayerState()===0)back()}return}
  const t=Q.getCurrentTime(),st=Q.getPlayerState();$('pr').style.width=Math.max(0,Math.min(100,(t-clip.s)/(clip.e-clip.s)*100))+'%';
  if(ended||t<clip.s-3)return;if(t>=clip.e||st===0)return fin();
  if($('auto').checked&&st===1)for(const c of cs)if(!c.done&&t>=c.at&&t<c.at+20)return show(c)}
