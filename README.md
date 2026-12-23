@@ -38,8 +38,9 @@ If something is wrong in a note, correct the note and build again. Do not correc
 | `library/data/subjects.js` | List of subjects | `build_library.py` |
 | `library/data/afm.js` | Chapters, topics and clips of one subject | `build_library.py` |
 | `library/anek-*.woff2` | The font (Anek Latin, open licence, from Google Fonts) | downloaded |
+| `scripts/` | The scripts and writing briefs that make everything above (sections 5 to 7) | written by hand |
 
-The scripts and the notes are not in this repo. They are on the owner's PC in two project folders: `ca-final-afm-notes` (notes, voices, PDFs, Excel, player tests) and `study-library` (library page and its build script).
+The notes, PDFs, Excel and subtitles are not in this repo. They are on the owner's PC.
 
 There is no server, database or build service. GitHub Pages serves the files as they are.
 
@@ -68,14 +69,16 @@ Each concept in `c` is `at,video,start,end,key,title`. `at` is the second in the
 - **Concept inside a question.** When the question reaches `at`, it pauses and the teacher's concept clip plays in a second player on top (orange border). Then the question goes on. The generated voice plays only if "Why this concept here?" is pressed. The checkbox "Play each concept when the question needs it" switches this off.
 - **Easy version.** Text in Hinglish or English, voice in Hindi or English. It can be minimised to a small bar.
 - **Speed** 0.75× to 2× for the lecture, the concept clips and the voices.
+- **Quality** Auto, 480p, 720p or 1080p. YouTube ignores quality requests from other sites, but it picks the quality by the size of its player. So the page draws the player at the size that gives the wanted quality and scales it to fit (`fit()` in `index.html`). A change takes a few seconds, and going down only affects video that is not loaded yet.
 - **Next and Previous** find the current clip in `parts.json` by video, start and end.
 - **Full screen** uses the page's own button, so concept clips and texts stay visible. On a phone held sideways the video fills the screen.
 
-Remembered on each device (browser `localStorage`): `speed`, `min` (minimised), `auto` (the checkbox), `text` (Hinglish or English), `voice` (Hindi or English).
+Remembered on each device (browser `localStorage`): `speed`, `quality`, `min` (minimised), `auto` (the checkbox), `text` (Hinglish or English), `voice` (Hindi or English).
 
 ### Limits that cannot be changed from this page
 
 - Browsers block sound until the first tap on a page.
+- Quality is a strong hint, not a guarantee: on a slow connection YouTube can still show less, and a video has no more than what was uploaded.
 - YouTube still shows its title, logo, "More videos" and advertisements inside the video.
 - If the channel deletes a video or blocks embedding, its clips stop working.
 - Browsers and GitHub keep an old copy of a page for about 10 minutes.
@@ -126,9 +129,25 @@ One call, `addSubject({...})`, with `id`, `player` (address of the player), `v` 
 
 Run in this order. `NN` is the lecture number.
 
+Make one **work folder** (`S` below) and copy the files of `scripts/` into it. It will hold `titles.tsv`, `work/` (transcripts), `sheets/` (board photos), `out/` (the notes) and `final/` (PDFs and Excel). `SITE` is the folder that will go online, with `a/` in it. `FRAMES` is the folder `capture.mjs` writes to.
+
+| Step | Command |
+|---|---|
+| 2 | `python3 mkwork.py S` |
+| 3 | `node capture.mjs`, then `python3 sheets.py S NN FRAMES` |
+| 5 | `python3 check.py S NN`, then inside `S`: `python3 arith.py` |
+| 6 | `python3 easycheck.py S NN` |
+| 7 | `python3 voice.py S SITE NN`, then `python3 sync.py S SITE NN` |
+| 8 | inside `S`: `python3 mkconcepts.py`, then `python3 extmap.py` |
+| 9 | `python3 build.py S S/final https://chetan8859.github.io/clip-player/`, `python3 parts.py S S/parts.json`, then inside `S`: `python3 pdfcheck.py` |
+| 9 | `python3 library/build_library.py` (reads the folders named in `subject.json`) |
+| 10 | `node ghup.mjs a NN.json NN.hi.m4a NN.en.m4a`, then `python3 livecheck.py SITE 600` |
+
+`capture.mjs`, `ghup.mjs` and `player_test.mjs` control a Chrome window that was started with remote debugging on port 9222 and is signed in by the owner. `capture.mjs` is written for Windows (it uses the `TEMP` folder).
+
 1. **List the lectures.** `titles.tsv`: one line per lecture, video ID, a tab, then the title. The line number is the lecture number.
-2. **Subtitles.** Save the original Hindi subtitles and YouTube's English translation for every video. `mkwork.py` turns them into `NN.txt` and `NN.hi.txt`, with the time in seconds at the start of each line.
-3. **Photos of the board.** `capture.mjs` saves one picture every 45 seconds through a muted browser tab. `sheets.py` puts four on a sheet. Look for frozen pictures: one lecture had the same picture for over an hour of video and had to be captured again.
+2. **Subtitles.** Save the original Hindi subtitles and YouTube's English translation for every video, as `hi.json` (`{videoId: [[start in ms, length in ms, text], ...]}`) and `en.json` (the same inside `{"en": ...}`). There is no script for saving them. `mkwork.py` turns them into `NN.txt` and `NN.hi.txt`, with the time in seconds at the start of each line.
+3. **Photos of the board.** Put the video IDs and lengths at the top of `capture.mjs`. It saves one picture every 45 seconds through a muted browser tab. `sheets.py` puts four on a sheet. Look for frozen pictures: one lecture had the same picture for over an hour of video and had to be captured again.
 4. **Write the notes.** An AI agent follows `BRIEF.md`, one agent per lecture, working through the video in parts of about 40 minutes. Main rules:
    - The board is the authority for figures and formulas, because automatic subtitles contain many mistakes.
    - Start a clip where the teacher begins the idea. One idea per concept, 15 minutes at most.
@@ -137,8 +156,8 @@ Run in this order. `NN` is the lecture number.
 5. **Check the notes.** `check.py` (format, times, links, parts of the video not covered), then `arith.py` (calculates the sums again).
 6. **Write the easy versions.** Another agent follows `EASY.md`: 60 to 100 words per concept, 25 to 50 per reason, very simple words, and no symbols, because a voice reads them. Check with `easycheck.py`.
 7. **Make the voices.** `voice.py` uses Microsoft Edge text to speech: `hi-IN-SwaraNeural` and `en-IN-NeerjaNeural`, both at -4% speed. All texts of a lecture go into one file with half a second between them. `sync.py` checks the timings.
-   - GitHub's upload page takes 25 MB per file at most. If a voice file is larger, lower the audio rate (32k to 27k was enough for the longest lecture).
-8. **Link concepts between lectures.** `mkconcepts.py`, then `extmap.py`.
+   - GitHub's upload page takes 25 MB per file at most. If a voice file is larger, lower the audio rate: `python3 voice.py S SITE NN 27k` was enough for the longest lecture.
+8. **Link concepts between lectures.** `mkconcepts.py`, then `extmap.py`. The table inside `extmap.py` is AFM's: write a new one for each subject.
 9. **Build.** `build.py` makes the PDFs and the Excel, `parts.py` makes `parts.json`, and `build_library.py` makes the library data. Check the PDFs with `pdfcheck.py`.
 10. **Upload and check.** See section 7.
 
@@ -147,8 +166,8 @@ Tools: Python 3 with `edge-tts`, `pymupdf`, `pillow`, `numpy` and `xlsxwriter`; 
 ## 6. How to add another subject
 
 1. Make its notes as in section 5.
-2. Copy `subjects/afm/subject.json` to `subjects/<id>/subject.json` in the `study-library` project and change: `id`, `short`, `name`, `course`, `teacher`, `color` (book cover), `order` (place on the shelf), `notes` and `parts` (where its files are), `chapters` (code and name, in order) and `lectures` (number and name).
-3. Run `python3 build_library.py`. It stops with an error if a clip or chapter is missing. The new book appears without changing the page.
+2. Copy `subjects/afm/subject.json` to `subjects/<id>/subject.json` (both in `scripts/library/`) and change: `id`, `short`, `name`, `course`, `teacher`, `color` (book cover), `order` (place on the shelf), `notes` and `parts` (where its files are), `chapters` (code and name, in order) and `lectures` (number and name).
+3. Run `python3 build_library.py`. The result is in `site/data/` beside it. It stops with an error if a clip or chapter is missing. The new book appears without changing the page.
 4. **Change the player before the second subject goes online.** Today it reads one `parts.json` and one `a/` folder, so two subjects that both have a lecture 01 would mix. Either:
    - give each subject its own folder and add its name to the links (better), or
    - keep numbering, so the second subject starts at lecture 19 (`NN` must stay two digits, so 99 lectures in total).
@@ -166,7 +185,7 @@ To ask an AI assistant for it: *"Read the README of the clip-player repo. Make t
 | An easy text or voice | `NN.easy.jsonl`, then `voice.py` | the three `a/NN.*` files |
 
 1. Keep a copy of the old file.
-2. Test on the PC first with a small local web server and `&m=1` in the link, at phone and computer sizes.
+2. Test on the PC first: put `index.html` and `parts.json` in a folder `site` beside `player_serve.mjs`, run `node player_serve.mjs`, then `node player_test.mjs http://127.0.0.1:8769/ 390 844 q` (the kinds of test are listed at the top of the file). Test at phone and computer sizes.
 3. Upload on GitHub: open the folder, then *Add file*, *Upload files*, *Commit changes*.
 4. Wait for GitHub Pages, usually about 5 minutes. Then refresh the page.
 
@@ -177,7 +196,8 @@ If a change goes wrong, open the file on GitHub, choose *History*, and take back
 - A clip stops at its end, and Next opens the following part.
 - The bar cannot leave the clip at either end.
 - In a question, the teacher's concept clip starts by itself, once, and the question goes on after it.
-- Speed, minimise and the checkbox are remembered after a reload.
+- Quality changes the picture after a few seconds, also inside a concept clip and in full screen.
+- Speed, quality, minimise and the checkbox are remembered after a reload.
 - The easy version opens, speaks and closes.
 - Phone upright, phone sideways, computer, full screen.
 
