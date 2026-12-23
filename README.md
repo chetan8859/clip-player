@@ -64,14 +64,14 @@ Each concept in `c` is `at,video,start,end,key,title`. `at` is the second in the
 
 ### What it does
 
-- Plays from `s` to `e`, then shows "Clip finished" and closes the tab after 10 seconds (5 if there is no next part). A browser only lets a page close its own tab when the link opened a new tab, so Next and Previous use `location.replace`, which adds no history.
-- **Own control bar.** YouTube's controls are off (`controls: 0`). The bar, play, -10 and +10 cover only the current concept or question. A position outside it is brought back. The left and right arrow keys move 5 seconds, inside the same limits, and the space bar does the same as the play button; the page takes the keyboard back when a click on the video gives it to YouTube's frame.
+- Plays from `s` to `e`, then shows "Clip finished" and closes the tab after 10 seconds (5 if there is no next part). A browser only lets a page close its own tab when the link opened a new tab, so Next and Previous add no history (`history.replaceState`).
+- **Own control bar.** YouTube's controls are off (`controls: 0`). The bar, restart, play, -10 and +10 cover only the current concept or question. A position outside it is brought back. The left and right arrow keys move 5 seconds, inside the same limits, the space bar does the same as the play button, and F turns full screen on and off; the page takes the keyboard back when a click on the video gives it to YouTube's frame.
 - **Concept inside a question.** When the question reaches `at`, it pauses and the teacher's concept clip plays in a second player on top (orange border). Then the question goes on. The generated voice plays only if "Why this concept here?" is pressed. The checkbox "Play each concept when the question needs it" switches this off.
 - **Easy version.** Text in Hinglish or English, voice in Hindi or English. It can be minimised to a small bar.
 - **Speed** 0.75× to 2× for the lecture, the concept clips and the voices.
 - **Quality** Auto, 480p, 720p or 1080p. YouTube ignores quality requests from other sites, but it picks the quality by the size of its player. So the page draws the player at the size that gives the wanted quality and scales it to fit (`fit()` in `index.html`). A change takes a few seconds, and going down only affects video that is not loaded yet.
-- **Next and Previous** find the current clip in `parts.json` by video, start and end.
-- **Full screen** uses the page's own button, so concept clips and texts stay visible. On a phone held sideways the video fills the screen. In both, the bar and the mouse pointer hide after 3 seconds without a move, a tap or a key. A clear layer (`#cv`) keeps the mouse off YouTube's frame, so its title stays away; it steps aside when the video's time stands still, because an advertisement may need a click.
+- **Next and Previous** find the current clip in `parts.json` by video, start and end. They are icons at the two ends of the bar, and larger buttons with the titles below. `go()` loads the next clip into the same page, because a browser leaves full screen when the page changes; the address changes too, so a reload opens the clip on screen.
+- **Full screen** uses the page's own button at the end of the bar, so concept clips and texts stay visible. On a phone held sideways the video fills the screen. In both, the bar and the mouse pointer hide after 3 seconds without a move, a tap or a key. A clear layer (`#cv`) keeps the mouse off YouTube's frame, so its title stays away; it steps aside when the video's time stands still, because an advertisement may need a click.
 
 Remembered on each device (browser `localStorage`): `speed`, `quality`, `min` (minimised), `auto` (the checkbox), `text` (Hinglish or English), `voice` (Hindi or English).
 
@@ -193,7 +193,7 @@ If a change goes wrong, open the file on GitHub, choose *History*, and take back
 
 ### Test list for the player
 
-- A clip stops at its end, and Next opens the following part.
+- A clip stops at its end, and Next opens the following part, also in full screen, from a question to a concept, and from one lecture to the next.
 - The bar cannot leave the clip at either end.
 - In a question, the teacher's concept clip starts by itself, once, and the question goes on after it.
 - The space bar plays and pauses, and the arrow keys move 5 seconds, also right after a click on the video, and stop at both ends of the clip.
