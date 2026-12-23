@@ -1,0 +1,1 @@
+const SUBJECTS=[{"id":"afm","short":"AFM","name":"Advanced Financial Management","course":"CA Final","teacher":"CA Ajay Agarwal","color":"#9c1f2e","order":1,"ch":15,"c":1103,"q":423}]
