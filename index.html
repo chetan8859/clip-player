@@ -15,24 +15,25 @@ main{max-width:1180px;margin:auto;padding:12px 16px 32px}h1{font-size:20px;margi
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
 button,.b,select{font:inherit;color:#eef2f8;background:#26324a;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;text-decoration:none}
 button:focus-visible,.b:focus-visible,select:focus-visible{outline:3px solid #ffb020}.p{background:#2f6fed}button.on{background:#1f8a50}
-.bar{height:6px;background:#26324a;border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:#2f6fed}
+#pc{display:flex;align-items:center;gap:6px;background:#10151f;padding:6px 0;height:56px}#pc button{padding:0 10px;min-width:46px;flex:none;font-variant-numeric:tabular-nums}#sk{flex:1 1 0;min-width:0;height:44px;margin:0 4px;accent-color:#2f6fed;cursor:pointer}#tm{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#d5def0}
+.stage.in .layer,.stage.in .over{bottom:56px}.stage.in #pc{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;z-index:3}
 ol{padding-left:22px}li{margin:6px 0}li button{min-height:36px;padding:5px 10px;text-align:left}small{color:#a9b5c9}
 #nav{border-top:1px solid #26324a;padding-top:12px}#nav button{flex:1 1 260px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}#nav #nx,#nx2{background:#2f6fed}#nav small,#nx2 small{color:#d5def0}
 #sp{gap:6px}#sp button{min-width:56px;padding:8px 6px}
-.stage #ex{position:absolute;left:8px;right:8px;bottom:8px;margin:0;max-height:calc(100% - 16px);overflow:auto;z-index:2}
+.stage #ex{position:absolute;left:8px;right:8px;bottom:60px;margin:0;max-height:calc(100% - 68px);overflow:auto;z-index:2}
 .stage:fullscreen{max-height:none;width:100vw;height:100vh;border-radius:0}.stage:-webkit-full-screen{max-height:none;width:100vw;height:100vh;border-radius:0}
 /* phones: video first, edge to edge */
 @media (max-width:700px),(max-height:500px) and (orientation:landscape){
  main{display:flex;flex-direction:column;padding:0 12px 28px}main>*{order:9}
- .stage{order:1;margin:0 -12px;border-radius:0;max-height:none;flex:none}.bar{order:2;margin:0 -12px;border-radius:0;flex:none}
+ .stage{order:1;margin:0 -12px;border-radius:0;max-height:none;flex:none}main>#pc{order:2;margin:0 -12px;padding:6px 8px;flex:none}#pc button{min-width:42px;padding:0 6px}#tm{font-size:13px}
  #tag{order:3;margin:10px 0 0;font-size:15px}h1{order:4;font-size:17px;line-height:1.3;margin:10px 0}main>#ex{order:5;padding:12px}#sp{order:6;margin:4px 0 0}#nav{order:7;margin:12px 0 0}
  #xt{font-size:17px;line-height:1.55;margin:10px 0 0}#ex:not(.min) #xn{flex:1 1 100%;order:1}#ex .v{flex:1 1 0;padding:8px 6px;font-size:15px}
  #sp{display:grid;grid-template-columns:repeat(6,1fr)}#sp small{grid-column:1/-1}#sp button{min-width:0;padding:8px 0}
  #nav{flex-wrap:nowrap;align-items:stretch}#nav button{flex:1 1 0;min-width:0;padding:10px 12px;font-size:15px}#nav span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
- #ctl{display:grid;grid-template-columns:1fr 1fr}#ctl>*{width:100%;text-align:center;font-size:15px}#ctl #back,#ctl #al{grid-column:1/-1}#ctl #al{text-align:left;padding:8px 0}#auto{width:22px;height:22px;vertical-align:-5px}
+ #ctl{display:grid;grid-template-columns:1fr 1fr}#ctl>*{width:100%;text-align:center;font-size:15px}#ctl #back,#ctl #why,#ctl #al{grid-column:1/-1}#ctl #al{text-align:left;padding:8px 0}#auto{width:22px;height:22px;vertical-align:-5px}
  .over{gap:8px;padding:8px}.over .row{margin:0;flex-wrap:nowrap}.over button{padding:8px 12px;font-size:15px}#em{font-size:14px}#nx2 span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  ol{padding-left:24px}li button{min-height:44px;width:100%}}
-@media (max-width:700px) and (orientation:portrait){.stage{position:sticky;top:0;z-index:5}.bar{position:sticky;top:56.25vw;z-index:5}}
+@media (max-width:700px) and (orientation:portrait){.stage{position:sticky;top:0;z-index:5}main>#pc{position:sticky;top:56.25vw;z-index:5;flex-wrap:wrap;height:auto;padding:0 12px 8px;gap:0 8px}main>#pc #sk{order:-1;flex:1 1 100%;margin:0}main>#pc button{min-width:56px}main>#pc #tm{margin-left:auto;font-size:15px}}
 @media (max-height:500px) and (orientation:landscape){.stage{aspect-ratio:auto;height:100vh;height:100dvh}.stage #xt{font-size:16px;line-height:1.45}}
 @media (max-width:350px){.tx{display:none}#ex .row{gap:6px}#ex.min #xh{font-size:13px}#ex.min button{padding:8px;font-size:14px}#ex .v{font-size:14px;padding:6px 4px}}
 </style></head><body><main>
@@ -41,13 +42,13 @@ ol{padding-left:22px}li{margin:6px 0}li button{min-height:36px;padding:5px 10px;
 <section id="ex" hidden aria-live="polite"><div class="row"><b id="xh"></b><button class="p" id="xn"></button><button id="vp"></button><button id="mn" aria-controls="xb"></button></div>
 <div class="full" id="xb"><div class="row" style="margin-top:10px"><button class="v" id="vhi">🔊 हिंदी में सुनें</button><button class="v" id="ven">🔊 Listen in English</button>
 <label><span class="tx">Text </span><select id="lang"><option value="hinglish">Hinglish</option><option value="en">English</option></select></label></div><small id="vh"></small><p id="xt"></p></div></section>
-<div class="stage" id="st"><div class="layer"><div id="q"></div></div><div class="layer" id="cl" hidden><div id="c"></div></div>
+<div class="stage" id="st"><div class="layer" id="ql"><div id="q"></div></div><div class="layer" id="cl" hidden><div id="c"></div></div>
 <div class="over" id="end" hidden><div id="em">Clip finished</div><button id="nx2" hidden></button><div class="row"><button class="p" id="again">Play again</button><button id="keep">Keep this tab open</button></div></div>
 <div class="over" id="tap" hidden><button class="p" id="go">▶ Play clip</button></div></div>
-<div class="bar"><i id="pr"></i></div>
+<div id="pc" role="group" aria-label="Player"><button id="pp" aria-label="Play">▶</button><button id="bk" aria-label="Back 10 seconds">−10</button><input type="range" id="sk" min="0" max="1000" step="1" value="0" aria-label="Position in this part"><button id="fw" aria-label="Forward 10 seconds">+10</button><span id="tm">0:00 / 0:00</span></div>
 <div class="row" id="sp" role="group" aria-label="Speed"><small>Speed</small></div>
 <nav class="row" id="nav" aria-label="Lecture parts" hidden><button id="pv"></button><button id="nx"></button></nav>
-<div class="row" id="ctl"><button id="back" class="p" hidden>Skip, back to the question</button><button id="easy" hidden>💡 Easy version</button><button id="re">Restart clip</button><button id="fs" hidden>⛶ Full screen</button>
+<div class="row" id="ctl"><button id="back" class="p" hidden>Skip, back to the question</button><button id="why" hidden>💡 Why this concept here?</button><button id="easy" hidden>💡 Easy version</button><button id="re">Restart clip</button><button id="fs" hidden>⛶ Full screen</button>
 <label id="al" hidden><input type="checkbox" id="auto" checked> Play each concept when the question needs it</label>
 <a class="b" id="yt" target="_blank" rel="noopener">Open on YouTube</a></div>
 <div id="li" hidden><b>Concepts used in this question</b><ol id="ol"></ol></div>
@@ -67,6 +68,7 @@ const f=t=>[t/3600|0,(t/60|0)%60,t%60|0].map((x,i)=>i?String(x).padStart(2,'0'):
 let Q,C,cReady=false,cur=null,ended=false,timer=null,waitEasy=false;   // cur: concept being shown inside a question
 let ex=null,exEnd=0;                                                    // ex: explanation on screen {k,d,next,hold}
 const books={},au=$('au');au.muted=mute;au.onplaying=()=>$('vh').textContent='';$('lang').value=store.get('text','hinglish');
+$('auto').checked=store.get('auto','1')==='1';$('auto').onchange=()=>store.set('auto',$('auto').checked?'1':'0');
 addEventListener('hashchange',()=>location.reload());
 $('ti').textContent=clip.n;document.title=clip.n;
 
@@ -86,7 +88,7 @@ const own=new Set(),rated=e=>{if(own.has(e.target)&&e.data!==rate)speed(e.data)}
 // ---- full screen and phone layout: the explanation sits on the video when nothing else is on screen
 const st=$('st'),land=matchMedia('(max-height:500px) and (orientation:landscape)'),phone=matchMedia('(max-width:700px)'),canFs=!!(st.requestFullscreen||st.webkitRequestFullscreen);
 const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
-function place(){const inside=full()===st||land.matches,x=$('ex');if(inside!==(x.parentNode===st))inside?st.append(x):st.before(x);$('fs').textContent=full()===st?'Leave full screen':'⛶ Full screen'}
+function place(){const inside=full()===st||land.matches,x=$('ex');if(inside!==(x.parentNode===st)){inside?st.append(x):st.before(x);inside?st.append($('pc')):st.after($('pc'));st.classList.toggle('in',inside)}$('fs').textContent=full()===st?'Leave full screen':'⛶ Full screen'}
 land.addEventListener('change',place);for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,place);place();
 $('fs').hidden=!canFs;$('fs').onclick=async()=>{if(full())return(document.exitFullscreen||document.webkitExitFullscreen).call(document);try{await(st.requestFullscreen||st.webkitRequestFullscreen).call(st);await screen.orientation.lock('landscape')}catch{}};
 
@@ -139,24 +141,37 @@ else{
  parts();
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
 }
-const vars=(s,a)=>({start:s,autoplay:a,rel:0,playsinline:1,fs:canFs?0:1,cc_load_policy:0,mute:mute?1:0});
+const vars=(s,a)=>({start:s,autoplay:a,rel:0,playsinline:1,controls:0,disablekb:1,iv_load_policy:3,fs:0,cc_load_policy:0,mute:mute?1:0});
 window.onYouTubeIframeAPIReady=()=>{
  Q=new YT.Player('q',{videoId:clip.v,playerVars:vars(clip.s,waitEasy?0:1),events:{onReady:()=>{setInterval(tick,200);if(waitEasy)return;Q.playVideo();setTimeout(()=>{if(!cur&&!ex&&!ended&&![1,3].includes(Q.getPlayerState()))$('tap').hidden=false},2500)},onPlaybackRateChange:rated,onStateChange:e=>{if(e.data===1){$('tap').hidden=true;setRate(Q);own.add(Q);waitEasy=false;if(ex&&!cur){ex.next=null;leave();if(ended)again()}}},onError:e=>$('msg').textContent='YouTube could not play this clip (code '+e.data+'). Use Open on YouTube.'}});
 };
-function show(c){if(!Q||!Q.pauseVideo)return;if(ex){ex.next=null;leave()}cur=c;c.done=true;ended=false;stopClose();$('end').hidden=$('tap').hidden=true;Q.pauseVideo();if(cReady)C.pauseVideo();$('cl').hidden=true;$('tag').hidden=$('back').hidden=false;$('tag').textContent='Concept needed here: '+c.n;
- if(c.k)explain(c.k,'▶ Go to the concept clip',()=>cur===c&&play(c),false);else play(c)}
-function play(c){$('cl').hidden=false;if(phone.matches||land.matches)scrollTo(0,0);if(C){own.delete(C);if(cReady)C.loadVideoById({videoId:c.v,startSeconds:c.s})}
- else C=new YT.Player('c',{videoId:c.v,playerVars:vars(c.s,1),events:{onPlaybackRateChange:rated,onStateChange:e=>{if(e.data===1){setRate(C);own.add(C)}},onReady:()=>{cReady=true;if(cur)C.loadVideoById({videoId:cur.v,startSeconds:cur.s})}}})}
-function hideConcept(){cur=null;if(ex){ex.next=null;leave()}if(cReady)C.pauseVideo();$('cl').hidden=$('tag').hidden=$('back').hidden=true}
+function show(c){if(!Q||!Q.pauseVideo)return;if(ex){ex.next=null;leave()}cur=c;c.done=true;ended=false;stopClose();$('end').hidden=$('tap').hidden=true;Q.pauseVideo();if(cReady)C.pauseVideo();$('cl').hidden=true;$('tag').hidden=$('back').hidden=false;$('tag').textContent='Concept needed here: '+c.n;$('why').hidden=!c.k;play(c);
+ setTimeout(()=>{if(cur===c&&!ex&&!(cReady&&[1,2,3].includes(C.getPlayerState())))$('tap').hidden=false},3500)}
+$('why').onclick=()=>{if(!cur||!cur.k||ex)return;const c=cur;if(cReady)C.pauseVideo();explain(c.k,'▶ Go to the concept clip',()=>{if(cur===c&&cReady)C.playVideo()},false,true)};
+function play(c){$('cl').hidden=false;$('ql').style.visibility='hidden';if(phone.matches||land.matches)scrollTo(0,0);if(C){own.delete(C);if(cReady)C.loadVideoById({videoId:c.v,startSeconds:c.s})}
+ else C=new YT.Player('c',{videoId:c.v,playerVars:vars(c.s,1),events:{onPlaybackRateChange:rated,onStateChange:e=>{if(e.data===1){setRate(C);own.add(C);$('tap').hidden=true;if(!cur)return C.pauseVideo();if(ex){ex.next=null;leave()}}},onReady:()=>{cReady=true;if(cur===c)C.playVideo();else if(cur)C.loadVideoById({videoId:cur.v,startSeconds:cur.s});else C.pauseVideo()}}})}
+function hideConcept(){cur=null;$('ql').style.visibility='';if(ex){ex.next=null;leave()}if(cReady)C.pauseVideo();$('cl').hidden=$('tag').hidden=$('back').hidden=$('why').hidden=$('tap').hidden=true}
 function back(){if(!cur)return;hideConcept();Q.playVideo()}
+// the part on screen: [player, start, end]; the bar and the buttons never leave it
+const part=()=>cur?[cReady&&C.getVideoData&&C.getVideoData()?.video_id===cur.v?C:null,cur.s,cur.e]:[Q&&Q.getCurrentTime?Q:null,clip.s,clip.e];
+const mmss=t=>{t=Math.max(0,Math.round(t));return t>=3600?f(t):(t/60|0)+':'+String(t%60).padStart(2,'0')};
+let drag=false,fixed=0;
+function bar(t,a,b){const x=Math.max(0,Math.min(b-a,t-a));if(!drag)$('sk').value=x/(b-a)*1000;const w=mmss(x)+' / '+mmss(b-a);if($('tm').textContent!==w){$('tm').textContent=w;$('sk').setAttribute('aria-valuetext',w)}}
+function jump(t){const[p,a,b]=part();if(!p)return;t=Math.max(a,Math.min(b-1,t));if(!cur&&ended){stopClose();ended=false;$('end').hidden=true;p.seekTo(t,true);p.playVideo()}else{const go=p.getPlayerState()!==2;p.seekTo(t,true);if(go)p.playVideo()}bar(t,a,b)}
+// moved before the start by some other way (a double tap on the video, for example): bring it back
+function hold(p,t,a){if(t<a-2&&p.getPlayerState()===1&&Date.now()-fixed>2000){fixed=Date.now();p.seekTo(a,true)}}
+$('sk').oninput=()=>{drag=true;const[,a,b]=part();bar(a+$('sk').value/1000*(b-a),a,b)};$('sk').onchange=()=>{const[,a,b]=part(),t=a+$('sk').value/1000*(b-a);drag=false;jump(t)};
+$('bk').onclick=()=>{const[p]=part();if(p)jump((ended&&!cur?clip.e:p.getCurrentTime())-10)};$('fw').onclick=()=>{const[p]=part();if(p&&!(ended&&!cur))jump(p.getCurrentTime()+10)};
+$('pp').onclick=()=>{const[p]=part();if(!p)return;if(ex)return leave();if(ended&&!cur)return again();p.getPlayerState()===1?p.pauseVideo():p.playVideo()};
 function tick(){
+ {const[p,a,b]=part(),on=!!p&&!ex&&[1,3].includes(p.getPlayerState());if($('pp').dataset.on!==''+on){$('pp').dataset.on=on;$('pp').textContent=on?'⏸':'▶';$('pp').setAttribute('aria-label',on?'Pause':'Play')}if(p&&!drag)bar(ended&&!cur?b:p.getCurrentTime(),a,b)}
  if(ex)return;
- if(cur){if(cReady&&C.getVideoData&&C.getVideoData()?.video_id===cur.v){const t=C.getCurrentTime();if(t>=cur.e||C.getPlayerState()===0)back()}return}
- const t=Q.getCurrentTime(),st=Q.getPlayerState();$('pr').style.width=Math.max(0,Math.min(100,(t-clip.s)/(clip.e-clip.s)*100))+'%';
- if(ended||t<clip.s-3)return;if(t>=clip.e||st===0)return fin();
+ if(cur){const[p,a,b]=part();if(p){const t=p.getCurrentTime();if(t>=b||p.getPlayerState()===0)return back();hold(p,t,a)}return}
+ const t=Q.getCurrentTime(),st=Q.getPlayerState();
+ if(ended)return;hold(Q,t,clip.s);if(t<clip.s-3)return;if(t>=clip.e||st===0)return fin();
  if($('auto').checked&&st===1)for(const c of cs)if(!c.done&&t>=c.at&&t<c.at+20)return show(c)}
 function fin(){ended=true;Q.pauseVideo();$('end').hidden=false;closeIn($('nx2').hidden?5:10,n=>$('em').textContent=`Clip finished. Closing this tab in ${n}`,()=>$('em').textContent='Clip finished. You can close this tab.')}
 function again(){stopClose();hideConcept();ended=false;cs.forEach(c=>c.done=false);$('end').hidden=true;Q.seekTo(clip.s,true);Q.playVideo()}
-$('again').onclick=$('re').onclick=()=>Q&&Q.seekTo&&again();$('keep').onclick=()=>{stopClose();$('em').textContent='Clip finished'};$('back').onclick=back;$('go').onclick=()=>{$('tap').hidden=true;Q.playVideo()};
+$('again').onclick=$('re').onclick=()=>Q&&Q.seekTo&&again();$('keep').onclick=()=>{stopClose();$('em').textContent='Clip finished'};$('back').onclick=back;$('go').onclick=()=>{$('tap').hidden=true;cur&&cReady?C.playVideo():Q.playVideo()};
 }
 </script></body></html>
