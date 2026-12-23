@@ -17,7 +17,7 @@ button,.b,select{font:inherit;color:#eef2f8;background:#26324a;border:0;border-r
 button:focus-visible,.b:focus-visible,select:focus-visible{outline:3px solid #ffb020}.p{background:#2f6fed}button.on{background:#1f8a50}
 #pc{display:flex;align-items:center;gap:6px;background:#10151f;padding:6px 0;height:56px}#pc button{padding:0 10px;min-width:46px;flex:none;font-variant-numeric:tabular-nums}#sk{flex:1 1 0;min-width:0;height:44px;margin:0 4px;accent-color:#2f6fed;cursor:pointer}#tm{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#d5def0}
 .stage.in .over,.stage.in.ad .layer{bottom:56px}.stage.in #pc{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;z-index:3;background:#10151fd9;transition:opacity .2s}
-#cv{display:none}.stage.in:not(.ad) #cv{display:block;position:absolute;inset:0}.stage.in.idle #pc{opacity:0;pointer-events:none}.stage.in.idle #cv{cursor:none}
+#cv{display:none}.stage.in:not(.ad) #cv{display:block;position:absolute;inset:0}.stage.in.idle #pc{opacity:0}.stage.in.idle.finger #pc{pointer-events:none}.stage.in.idle #cv,.stage.in.idle #pc *{cursor:none}
 ol{padding-left:22px}li{margin:6px 0}li button{min-height:36px;padding:5px 10px;text-align:left}small{color:#a9b5c9}
 #nav{border-top:1px solid #26324a;padding-top:12px}#nav button{flex:1 1 260px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}#nav #nx,#nx2{background:#2f6fed}#nav small,#nx2 small{color:#d5def0}
 #sp,#ql2{gap:6px}#sp button,#ql2 button{min-width:56px;padding:8px 6px}#ql2{margin-top:-4px}.layer{overflow:hidden}.layer iframe{transform-origin:0 0}
@@ -104,15 +104,17 @@ function place(){const inside=full()===st||land.matches,x=$('ex');if(inside!==(x
 land.addEventListener('change',place);for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{place();wake()});place();
 // The bar hides after 3 seconds without a move, a tap or a key. The clear layer #cv keeps the mouse off YouTube's frame, so its title stays
 // away while the video plays. It steps aside (class ad) when the lecture's time stands still, because then an advertisement may need a click.
-let idleT=0,mx=-1,my=-1,byMouse=true,wasIdle=false,seenT=-1,seenAt=0;
+let idleT=0,mx=-1,my=-1,byMouse=!matchMedia('(pointer:coarse)').matches,wasIdle=false,seenT=-1,seenAt=0;
 const playing=()=>$('pp').dataset.on==='true';
-function rest(){if(st.classList.contains('in')&&!st.classList.contains('ad')&&playing()&&$('ex').hidden&&$('end').hidden&&$('tap').hidden&&!(byMouse&&$('pc').matches(':hover')))st.classList.add('idle');else idleT=setTimeout(rest,500)}
+// a mouse can still press the hidden bar where it rests; a finger only brings the bar back
+function hideBar(){st.classList.toggle('finger',!byMouse);st.classList.add('idle')}
+function rest(){if(st.classList.contains('in')&&!st.classList.contains('ad')&&playing()&&$('ex').hidden&&$('end').hidden&&$('tap').hidden)hideBar();else idleT=setTimeout(rest,500)}
 function wake(){st.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(rest,3000)}
 st.addEventListener('pointermove',e=>{if(e.clientX===mx&&e.clientY===my)return;mx=e.clientX;my=e.clientY;byMouse=e.pointerType==='mouse';if(byMouse)wake()});
 st.addEventListener('pointerdown',e=>{byMouse=e.pointerType==='mouse';wasIdle=st.classList.contains('idle');wake()},true);
 document.addEventListener('keydown',wake);land.addEventListener('change',wake);wake();
 // mouse: a click plays or pauses. Finger: a tap shows or hides the bar
-$('cv').onclick=()=>{if(byMouse)$('pp').onclick();else if(!wasIdle&&playing()){clearTimeout(idleT);st.classList.add('idle')}};
+$('cv').onclick=()=>{if(byMouse)$('pp').onclick();else if(!wasIdle&&playing()){clearTimeout(idleT);hideBar()}};
 function watch(p){const z=p?p.getPlayerState():2,t=p?p.getCurrentTime():0,now=Date.now();if(t!==seenT||![1,3,-1].includes(z)){seenT=t;seenAt=now}
  const ad=[1,3,-1].includes(z)&&now-seenAt>2500;if(ad!==st.classList.contains('ad')){st.classList.toggle('ad',ad);wake()}if(!playing()&&st.classList.contains('idle'))wake()}
 $('fs').hidden=!canFs;$('fs').onclick=async()=>{if(full())return(document.exitFullscreen||document.webkitExitFullscreen).call(document);try{await(st.requestFullscreen||st.webkitRequestFullscreen).call(st);await screen.orientation.lock('landscape')}catch{}};
