@@ -173,6 +173,12 @@ function jump(t){const[p,a,b]=part();if(!p)return;t=Math.max(a,Math.min(b-1,t));
 function hold(p,t,a){if(t<a-2&&p.getPlayerState()===1&&Date.now()-fixed>2000){fixed=Date.now();p.seekTo(a,true)}}
 $('sk').oninput=()=>{drag=true;const[,a,b]=part();bar(a+$('sk').value/1000*(b-a),a,b)};$('sk').onchange=()=>{const[,a,b]=part(),t=a+$('sk').value/1000*(b-a);drag=false;jump(t)};
 $('bk').onclick=()=>{const[p]=part();if(p)jump((ended&&!cur?clip.e:p.getCurrentTime())-10)};$('fw').onclick=()=>{const[p]=part();if(p&&!(ended&&!cur))jump(p.getCurrentTime()+10)};
+// arrow keys: 5 seconds back or forward, inside this part. Quick presses add up, because YouTube reports the new time late.
+let keyT=0,keyAt=0,keyP=null;
+document.addEventListener('keydown',e=>{const d={ArrowLeft:-5,ArrowRight:5}[e.key];if(!d||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target.tagName==='SELECT')return;const[p,a,b]=part();if(!p||ex)return;e.preventDefault();const over=ended&&!cur;if(over&&d>0)return;
+ const now=Date.now();keyT=Math.max(a,Math.min(b-1,(over?clip.e:keyP===p&&now-keyAt<1000?keyT:p.getCurrentTime())+d));keyAt=now;keyP=p;jump(keyT)});
+// a click on the video gives the keyboard to YouTube's frame: take it back
+addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.tagName==='IFRAME'){document.activeElement.blur();focus()}}));
 $('pp').onclick=()=>{const[p]=part();if(!p)return;if(ex)return leave();if(ended&&!cur)return again();p.getPlayerState()===1?p.pauseVideo():p.playVideo()};
 function tick(){
  {const[p,a,b]=part(),on=!!p&&!ex&&[1,3].includes(p.getPlayerState());if($('pp').dataset.on!==''+on){$('pp').dataset.on=on;$('pp').textContent=on?'⏸':'▶';$('pp').setAttribute('aria-label',on?'Pause':'Play')}const l=p&&p.getPlaybackQuality&&LEVEL[p.getPlaybackQuality()],n='Quality'+(qual!=='auto'?' (takes a few seconds to change)':l?' (now '+l+')':'');if($('qn').textContent!==n)$('qn').textContent=n;if(p&&!drag)bar(ended&&!cur?b:p.getCurrentTime(),a,b)}
