@@ -177,6 +177,11 @@ $('bk').onclick=()=>{const[p]=part();if(p)jump((ended&&!cur?clip.e:p.getCurrentT
 let keyT=0,keyAt=0,keyP=null;
 document.addEventListener('keydown',e=>{const d={ArrowLeft:-5,ArrowRight:5}[e.key];if(!d||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target.tagName==='SELECT')return;const[p,a,b]=part();if(!p||ex)return;e.preventDefault();const over=ended&&!cur;if(over&&d>0)return;
  const now=Date.now();keyT=Math.max(a,Math.min(b-1,(over?clip.e:keyP===p&&now-keyAt<1000?keyT:p.getCurrentTime())+d));keyAt=now;keyP=p;jump(keyT)});
+// space: the same as the play button. A button reached with the Tab key keeps its own space
+let tabbed=false;addEventListener('pointerdown',()=>tabbed=false,true);
+const space=e=>e.key===' '&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.tagName!=='SELECT'&&!(tabbed&&e.target.matches('button,a,input:not([type=range])'));
+document.addEventListener('keydown',e=>{if(e.key==='Tab')tabbed=true;if(!space(e))return;e.preventDefault();if(!e.repeat)$('pp').onclick()});
+document.addEventListener('keyup',e=>{if(space(e))e.preventDefault()});
 // a click on the video gives the keyboard to YouTube's frame: take it back
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.tagName==='IFRAME'){document.activeElement.blur();focus()}}));
 $('pp').onclick=()=>{const[p]=part();if(!p)return;if(ex)return leave();if(ended&&!cur)return again();p.getPlayerState()===1?p.pauseVideo():p.playVideo()};

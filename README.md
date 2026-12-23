@@ -65,7 +65,7 @@ Each concept in `c` is `at,video,start,end,key,title`. `at` is the second in the
 ### What it does
 
 - Plays from `s` to `e`, then shows "Clip finished" and closes the tab after 10 seconds (5 if there is no next part). A browser only lets a page close its own tab when the link opened a new tab, so Next and Previous use `location.replace`, which adds no history.
-- **Own control bar.** YouTube's controls are off (`controls: 0`). The bar, play, -10 and +10 cover only the current concept or question. A position outside it is brought back. The left and right arrow keys move 5 seconds, inside the same limits; the page takes the keyboard back when a click on the video gives it to YouTube's frame.
+- **Own control bar.** YouTube's controls are off (`controls: 0`). The bar, play, -10 and +10 cover only the current concept or question. A position outside it is brought back. The left and right arrow keys move 5 seconds, inside the same limits, and the space bar does the same as the play button; the page takes the keyboard back when a click on the video gives it to YouTube's frame.
 - **Concept inside a question.** When the question reaches `at`, it pauses and the teacher's concept clip plays in a second player on top (orange border). Then the question goes on. The generated voice plays only if "Why this concept here?" is pressed. The checkbox "Play each concept when the question needs it" switches this off.
 - **Easy version.** Text in Hinglish or English, voice in Hindi or English. It can be minimised to a small bar.
 - **Speed** 0.75× to 2× for the lecture, the concept clips and the voices.
@@ -196,7 +196,7 @@ If a change goes wrong, open the file on GitHub, choose *History*, and take back
 - A clip stops at its end, and Next opens the following part.
 - The bar cannot leave the clip at either end.
 - In a question, the teacher's concept clip starts by itself, once, and the question goes on after it.
-- The arrow keys move 5 seconds, also right after a click on the video, and stop at both ends of the clip.
+- The space bar plays and pauses, and the arrow keys move 5 seconds, also right after a click on the video, and stop at both ends of the clip.
 - Quality changes the picture after a few seconds, also inside a concept clip and in full screen.
 - Speed, quality, minimise and the checkbox are remembered after a reload.
 - The easy version opens, speaks and closes.
