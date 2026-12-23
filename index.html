@@ -10,13 +10,14 @@ main{max-width:1180px;margin:auto;padding:12px 16px 32px}h1{font-size:20px;margi
 .layer{position:absolute;inset:0}.layer iframe,.layer>div{width:100%;height:100%;border:0}
 #cl{border:4px solid #ffb020;border-radius:10px;overflow:hidden;background:#000}
 #tag{background:#ffb020;color:#201400;font-weight:600;padding:8px 12px;border-radius:8px;margin:10px 0}
-.over{position:absolute;inset:0;background:#0b0f18ee;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:16px}
+#nx2{display:flex;flex-direction:column;max-width:90%}.over{position:absolute;inset:0;background:#0b0f18ee;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:16px}
 #ex{background:#13231b;border:2px solid #57c785;border-radius:10px;padding:16px 18px;margin:0 0 12px}#ex b{color:#8fe3b0;font-size:18px}#xt{font-size:clamp(17px,2vw,21px);line-height:1.6;max-width:46em;margin:10px 0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
 button,.b,select{font:inherit;color:#eef2f8;background:#26324a;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;text-decoration:none}
 button:focus-visible,.b:focus-visible,select:focus-visible{outline:3px solid #ffb020}.p{background:#2f6fed}button.on{background:#1f8a50}
 .bar{height:6px;background:#26324a;border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:#2f6fed}
 ol{padding-left:22px}li{margin:6px 0}li button{min-height:36px;padding:5px 10px;text-align:left}small{color:#a9b5c9}
+#nav{border-top:1px solid #26324a;padding-top:12px}#nav button{flex:1 1 260px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}#nav #nx,#nx2{background:#2f6fed}#nav small,#nx2 small{color:#d5def0}
 </style></head><body><main>
 <h1 id="ti">Clip player</h1>
 <div id="tag" hidden></div>
@@ -25,9 +26,10 @@ ol{padding-left:22px}li{margin:6px 0}li button{min-height:36px;padding:5px 10px;
 <label>Text <select id="lang"><option value="hinglish">Hinglish</option><option value="en">English</option></select></label>
 <button class="p" id="xn"></button></div></section>
 <div class="stage"><div class="layer"><div id="q"></div></div><div class="layer" id="cl" hidden><div id="c"></div></div>
-<div class="over" id="end" hidden><div id="em">Clip finished</div><div class="row"><button class="p" id="again">Play again</button><button id="keep">Keep this tab open</button></div></div>
+<div class="over" id="end" hidden><div id="em">Clip finished</div><button id="nx2" hidden></button><div class="row"><button class="p" id="again">Play again</button><button id="keep">Keep this tab open</button></div></div>
 <div class="over" id="tap" hidden><button class="p" id="go">▶ Play clip</button></div></div>
 <div class="bar"><i id="pr"></i></div>
+<nav class="row" id="nav" aria-label="Lecture parts" hidden><button id="pv"></button><button id="nx"></button></nav>
 <div class="row"><button id="back" class="p" hidden>Skip, back to the question</button><button id="easy" hidden>💡 Easy version</button><button id="re">Restart clip</button>
 <label id="al" hidden><input type="checkbox" id="auto" checked> Play each concept when the question needs it</label>
 <a class="b" id="yt" target="_blank" rel="noopener">Open on YouTube</a></div>
@@ -76,12 +78,25 @@ function keepEx(){if(ex&&timer){stopClose();$('xh').textContent=ex.k.includes('-
 $('vhi').onclick=()=>{store.set('voice','hi');keepEx();speak('hi')};$('ven').onclick=()=>{store.set('voice','en');keepEx();speak('en')};$('xn').onclick=leave;
 $('easy').onclick=()=>{if(!Q||!Q.pauseVideo)return;Q.pauseVideo();stopClose();$('end').hidden=true;explain(clip.k,'▶ Back to the clip',()=>{if(ended)again();else Q.playVideo()},false)};
 
+// ---- next / previous part of the lecture: parts.json lists every clip in the order of the PDFs
+async function parts(){
+ let L;try{const r=await fetch('parts.json');if(!r.ok)return;L=await r.json()}catch{return}
+ const A=L.flatMap(l=>l.p.map(([id,s,e,n,c])=>({id,s,e,n,c,v:l.v,l:l.l,ln:l.n}))),q=!!cs.length||!clip.k;
+ const same=A.map((x,i)=>i).filter(i=>A[i].v===clip.v&&A[i].s===clip.s&&A[i].e===clip.e),i=same.find(i=>A[i].id.includes('-Q')===q)??same[0];
+ if(i===undefined)return;
+ // replace, not a new history entry: the tab can then still close itself at the end
+ const go=x=>{const u=new URLSearchParams({v:x.v,s:x.s,e:x.e,n:x.n});if(x.id.includes('-C'))u.set('k',x.id);if(x.c)u.set('c',x.c);if(mute)u.set('m','1');location.replace(location.pathname+'?'+u)};
+ const set=(b,x,w)=>{const o=$(b);o.hidden=!x;if(!x)return;const t=document.createElement('small'),m=document.createElement('span');t.textContent=x.l!==A[i].l?w[1]+': '+x.ln:w[0];m.textContent=x.n;o.replaceChildren(t,m);o.onclick=()=>{stopClose();go(x)}};
+ set('pv',A[i-1],['◀ Previous part','◀ Previous lecture']);set('nx',A[i+1],['Next part ▶','Next lecture ▶']);set('nx2',A[i+1],['Next part ▶','Next lecture ▶']);
+ $('nav').hidden=false;
+}
 // ---- video
 if(!ID.test(clip.v)||clip.e<=clip.s){$('msg').textContent='Open this page from a clip link in the notes PDF or the Excel file.'}
 else{
  $('yt').href=`https://www.youtube.com/watch?v=${clip.v}&t=${clip.s}s`;$('easy').hidden=!clip.k||clip.k.includes('-Q');
  if(cs.length){$('al').hidden=$('li').hidden=false;for(const c of cs){const l=document.createElement('li'),b=document.createElement('button');b.textContent=`${c.n} (needed at ${f(c.at)})`;b.onclick=()=>show(c);l.append(b);$('ol').append(l)}}
  if(clip.k&&h.get('x')==='1'){waitEasy=true;explain(clip.k,'▶ Watch the concept clip',()=>{waitEasy=false;if(Q&&Q.playVideo)Q.playVideo()},true)}
+ parts();
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
 }
 const vars=(s,a)=>({start:s,autoplay:a,rel:0,playsinline:1,cc_load_policy:0,mute:mute?1:0});
@@ -100,7 +115,7 @@ function tick(){
  const t=Q.getCurrentTime(),st=Q.getPlayerState();$('pr').style.width=Math.max(0,Math.min(100,(t-clip.s)/(clip.e-clip.s)*100))+'%';
  if(ended||t<clip.s-3)return;if(t>=clip.e||st===0)return fin();
  if($('auto').checked&&st===1)for(const c of cs)if(!c.done&&t>=c.at&&t<c.at+20)return show(c)}
-function fin(){ended=true;Q.pauseVideo();$('end').hidden=false;closeIn(5,n=>$('em').textContent=`Clip finished. Closing this tab in ${n}`,()=>$('em').textContent='Clip finished. You can close this tab.')}
+function fin(){ended=true;Q.pauseVideo();$('end').hidden=false;closeIn($('nx2').hidden?5:10,n=>$('em').textContent=`Clip finished. Closing this tab in ${n}`,()=>$('em').textContent='Clip finished. You can close this tab.')}
 function again(){stopClose();hideConcept();ended=false;cs.forEach(c=>c.done=false);$('end').hidden=true;Q.seekTo(clip.s,true);Q.playVideo()}
 $('again').onclick=$('re').onclick=()=>Q&&Q.seekTo&&again();$('keep').onclick=()=>{stopClose();$('em').textContent='Clip finished'};$('back').onclick=back;$('go').onclick=()=>{$('tap').hidden=true;Q.playVideo()};
 }
