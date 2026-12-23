@@ -47,7 +47,7 @@ const cs=(h.get('c')||'').split('|').filter(Boolean).map(x=>{const a=x.split(','
 const f=t=>[t/3600|0,(t/60|0)%60,t%60|0].map((x,i)=>i?String(x).padStart(2,'0'):x).join(':');
 let Q,C,cReady=false,cur=null,ended=false,timer=null,waitEasy=false;   // cur: concept being shown inside a question
 let ex=null,exEnd=0;                                                    // ex: explanation on screen {k,d,next,hold}
-const books={},au=$('au');au.muted=mute;$('lang').value=store.get('text','hinglish');
+const books={},au=$('au');au.muted=mute;au.onplaying=()=>$('msg').textContent='';$('lang').value=store.get('text','hinglish');
 addEventListener('hashchange',()=>location.reload());
 $('ti').textContent=clip.n;document.title=clip.n;
 
