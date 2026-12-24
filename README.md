@@ -99,13 +99,18 @@ Each concept in `c` is `at,video,start,end,key,title`. `at` is the second in the
 ### What it does
 
 - Plays from `s` to `e`, then shows "Clip finished" and closes the tab after 10 seconds (5 if there is no next part). A browser only lets a page close its own tab when the link opened a new tab, so Next and Previous add no history (`history.replaceState`).
-- **Own control bar.** YouTube's controls are off (`controls: 0`). The bar, restart, play, -10 and +10 cover only the current concept or question. A position outside it is brought back. The left and right arrow keys move 5 seconds, inside the same limits, the space bar does the same as the play button, and F turns full screen on and off; the page takes the keyboard back when a click on the video gives it to YouTube's frame.
+- **Own control bar.** YouTube's controls are off (`controls: 0`). The bar, restart, play, -10 and +10 cover only the current concept or question. A position outside it is brought back. The left and right arrow keys move 5 seconds, inside the same limits, a short press of the space bar does the same as the play button, and F turns full screen on and off; the page takes the keyboard back when a click on the video gives it to YouTube's frame.
 - **Concept inside a question.** When the question reaches `at`, it pauses and the teacher's concept clip plays in a second player on top (orange border). Then the question goes on. The generated voice plays only if "Why this concept here?" is pressed. The checkbox "Play each concept when the question needs it" switches this off.
 - **Easy version.** Text in Hinglish or English, voice in Hindi or English. It can be minimised to a small bar.
-- **Speed** 0.75× to 2× for the lecture, the concept clips and the voices.
+- **Speed** 0.75× to 2× for the lecture, the concept clips and the voices, below the video and with a button in the bar, so also in full screen.
+- **Hold for 2×.** While a finger or the mouse is held on the video, or the space bar is held, the clip plays at 2×. Letting go returns to the chosen speed (`press()` and `letGo()`).
+- **Double tap or double click** goes 10 seconds back (left half) or forward (right half); more taps add up (`tap()`). A single tap therefore waits 0.3 seconds.
+- **Zoom, only inside the video.** Two fingers on a phone; on a computer the wheel in full screen, or Ctrl and the wheel, or the + - 0 keys. One finger or the mouse moves the enlarged picture. The "Zoom 2.0× ✕" button goes back. On Auto quality an enlarged video is asked for in 1080p. The page itself does not zoom on this page (`Z`, `zoomTo()` and `fit()`).
+- **Name of the topic** at the top of the video, with the lecture and the number of the concept or question. It appears with the controls and leaves after 3 seconds.
+- **YouTube's title, logo and "More videos" are out of sight.** YouTube writes them at the edges of its frame, so the frame is made 220 pixels taller at both ends (`EDGE`) and the edges are cut off. This needs 16:9 videos. During an advertisement the frame has its normal size, so that everything in it can be seen and pressed. While the clear layer covers the frame, the frame itself takes no touches (`pointer-events:none`); without that, Chrome stopped scrolling the page after a zoom.
 - **Quality** Auto, 480p, 720p or 1080p. YouTube ignores quality requests from other sites, but it picks the quality by the size of its player. So the page draws the player at the size that gives the wanted quality and scales it to fit (`fit()` in `index.html`). A change takes a few seconds, and going down only affects video that is not loaded yet.
 - **Next and Previous** find the current clip in `parts.json` by video, start and end. They are icons at the two ends of the bar, and larger buttons with the titles below. `go()` loads the next clip into the same page, because a browser leaves full screen when the page changes; the address changes too, so a reload opens the clip on screen.
-- **Full screen** uses the page's own button at the end of the bar, so concept clips and texts stay visible. On a phone held sideways the video fills the screen. In both, the bar and the mouse pointer hide after 3 seconds without a move, a tap or a key. A clear layer (`#cv`) keeps the mouse off YouTube's frame, so its title stays away; it steps aside when the video's time stands still, because an advertisement may need a click.
+- **Full screen** uses the page's own button at the end of the bar, so concept clips and texts stay visible. On a phone held sideways the video fills the screen. In both, the bar and the mouse pointer hide after 3 seconds without a move, a tap or a key. The first press where the hidden bar is only brings it back and presses nothing. A clear layer (`#cv`) lies over the video once it has started and takes all taps and clicks; it steps aside when the video's time stands still, because an advertisement may need a click.
 
 Remembered on each device (browser `localStorage`): `speed`, `quality`, `min` (minimised), `auto` (the checkbox), `text` (Hinglish or English), `voice` (Hindi or English).
 
@@ -113,7 +118,8 @@ Remembered on each device (browser `localStorage`): `speed`, `quality`, `min` (m
 
 - Browsers block sound until the first tap on a page.
 - Quality is a strong hint, not a guarantee: on a slow connection YouTube can still show less, and a video has no more than what was uploaded.
-- YouTube still shows its title, logo, "More videos" and advertisements inside the video.
+- YouTube still shows advertisements, its round play or pause sign in the middle for a moment and on pause, and its own logo while a video loads.
+- YouTube's rules for embedded videos ask that its player is not covered or changed. If YouTube ever blocks the clips for that reason, set `EDGE` to 0 and remove `#tt`.
 - If the channel deletes a video or blocks embedding, its clips stop working.
 - Browsers and GitHub keep an old copy of a page for about 10 minutes.
 
@@ -235,6 +241,9 @@ If a change goes wrong, open the file on GitHub, choose *History*, and take back
 - In a question, the teacher's concept clip starts by itself, once, and the question goes on after it.
 - The space bar plays and pauses, and the arrow keys move 5 seconds, also right after a click on the video, and stop at both ends of the clip.
 - Quality changes the picture after a few seconds, also inside a concept clip and in full screen.
+- Holding plays at 2× and letting go returns to the chosen speed; a double tap moves 10 seconds; two fingers enlarge only the video.
+- With the bar hidden, a tap where a button is shows the bar and presses nothing.
+- YouTube's title stays away at the start, on pause and with the mouse on the video.
 - Speed, quality, minimise and the checkbox are remembered after a reload.
 - The easy version opens, speaks and closes.
 - In full screen and on a phone held sideways, the bar hides while playing, comes back on a move or tap, and stays while paused.
