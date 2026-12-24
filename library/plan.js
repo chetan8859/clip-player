@@ -15,7 +15,46 @@ const plus=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)},sum=a=
 const PIECE=.25,CHECK=1.25,PAPER=4.5;   // checking a test takes a quarter of its time; a paper is 3 hours and its check
 const testable=u=>!['big','pool'].includes(u.id),testMin=u=>Math.round(Math.max(10,Math.min(50,8+2*u.h))*1.8/5)*5;   // 1.8 minutes a mark, marks by the size of the chapter
 function dates(set){const a=[];for(let i=0;i<set.days;i++)a.push(plus(set.start,i));const on=a.filter(s=>!(set.off||[]).includes(day(s).getDay()));return on.length?on:a}
+// With set.mix the days are not only the lecture in order. Fixed when the plan is made:
+//   Q  a question of an earlier day, written again. Every question comes back after BACK study days: 2, then 7, then 20
+//   C  recall check: after 5 concepts in a row without a question, three of them are asked from memory
+//   X  test in between: half-way through a chapter with 8 or more questions, and a mixed one over earlier chapters every 6th study day
+//   every day ends with a question or a test, never with a concept. About an eighth of the day is kept for this; it is less when a chapter lecture would not fit any more; when the days are few, only the last question of the day stays
+const BACK=[2,7,20],RUN=5;
 function make(R,info,set,done={},frac={}){
+ if(!set.mix)return core(R,info,set,done,frac);const P0=core(R,info,set,done,frac);
+ // the questions never push a chapter lecture or a revision round out of the plan, only extra lectures: else they get less time
+ if(!set.teacher&&!P0.over&&!P0.onlyC)for(const s of[.12,.06]){const P=core(R,info,{...set,hours:set.hours*(1-s),keep:set.keep||P0.rounds},done,frac);if(!P.over&&!P.onlyC&&P.rounds>=P0.rounds)return mixIn(P,R,info,set,done,s)}
+ return mixIn(P0,R,info,set,done,0)}
+function mixIn(P,R,info,set,done,s){
+ const sp=set.speed||1,est=q=>Math.max(3,Math.min(20,info[q].d*.8/60/sp))/60,unit={},U={};for(const u of R.units){U[u.id]=u;for(const i of u.c)unit[i]=u.id}
+ const isQ=i=>info[i]?.q,pool=new Map,rep=set.rep||{},t0=day(P.days[0].date).getTime()/1000,ago=x=>-Math.max(0,Math.round((t0-x)/86400));
+ for(const i in unit)if(isQ(i)&&done[i]&&done[i]<set.made){const r=rep[i];pool.set(i,{last:ago(r?r[1]:done[i]),n:r?r[0]:0})}
+ const base=s?P.per*s/(1-s):.2;P.per=P.per/(1-s);P.good=Math.ceil(P.good/(1-s)*2)/2;P.least=Math.ceil(P.least/(1-s)*2)/2;P.mix=1;const got={};let extra=0;
+ P.days.forEach((d,di)=>{let L=d.parts.flatMap(p=>[...p.clips.map(i=>({i,p})),...p.tasks.map(t=>({t,p}))]),bud=base,no=0;const today=new Set(L.filter(x=>x.i).map(x=>x.i));
+  const T=(k,o,h)=>{extra+=h;d.h+=h;bud-=h;return{t:{id:`${k}:${d.n}:${++no}`,k,h,...o},p:null}},use=q=>{const e=pool.get(q)||{n:0};pool.set(q,{last:di,n:e.n+1});used.add(q)},used=new Set;
+  const big=L.some(x=>x.t&&/^[TP]:/.test(x.t.k));
+  // a test half-way through a chapter
+  let half=false;for(let k=0;k<L.length;k++){const x=L[k],u=x.i&&x.p.r===1&&isQ(x.i)&&U[unit[x.i]];if(!u)continue;const g=got[u.id]??=[];g.push(x.i);const all=u.c.filter(isQ).length;
+   if(all>=8&&g.length===Math.ceil(all/2)&&!half&&s>.05){half=true;const w=g.slice(0,-1),qs=[0,1,2].map(j=>w[Math.floor((j+.5)*w.length/3)]).filter((q,j,a)=>q&&a.indexOf(q)===j),h=Math.min(.75,qs.reduce((a,q)=>a+est(q),0));qs.forEach(use);L.splice(++k,0,T('X',{qs,u:u.n,min:Math.max(10,Math.round(h*12)*5)},h))}}
+  // recall checks after a long run of concepts
+  if(s>.05){let run=[];for(let k=0;k<L.length;k++){const x=L[k];if(!x.i||isQ(x.i)||!unit[x.i]){run=[];continue}run.push(x.i);const y=L[k+1];if(run.length>=RUN&&y&&y.i&&!isQ(y.i)&&L.slice(k+1,k+3).every(z=>z.i&&!isQ(z.i))){const of=[...run].sort((a,b)=>info[b].d-info[a].d).slice(0,3).sort((a,b)=>run.indexOf(a)-run.indexOf(b));L.splice(++k,0,T('C',{of},5/60));run=[]}}}
+  const due=()=>[...pool].filter(([q,e])=>!used.has(q)&&!today.has(q)&&e.n<BACK.length&&di-e.last>=BACK[e.n]).sort((a,b)=>(di-b[1].last)/BACK[b[1].n]-(di-a[1].last)/BACK[a[1].n]);
+  // the mixed test: four questions of different chapters
+  if((di+1)%6===0&&!big&&!half&&s>.05){const by=new Set,qs=[],many=new Set([...pool.keys()].map(x=>unit[x])).size>=4;for(const[q,e]of[...pool].filter(([q,e])=>!today.has(q)&&e.last<di).sort((a,b)=>a[1].n-b[1].n||a[1].last-b[1].last)){if(by.has(unit[q])&&by.size<3&&qs.length<3&&many)continue;qs.push(q);by.add(unit[q]);if(qs.length===4)break}
+   if(qs.length>=3){const h=Math.min(.75,qs.reduce((a,q)=>a+est(q),0));qs.forEach(use);L.push(T('X',{qs,min:Math.max(15,Math.round(h*12)*5)},h))}}
+  // questions of earlier days: the first opens the day, the others stand between the concepts
+  const last=()=>L.at(-1),ends=()=>{const x=last();return!!x&&(x.i?isQ(x.i):x.t.k[0]==='W'?isQ(L.filter(y=>y.i).at(-1)?.i):/^[TPXQM]/.test(x.t.k))},R_=[];let list=due(),spare=ends()?0:.12;
+  while(list.length&&bud-spare>est(list[0][0])*.6&&R_.length<8){const q=list.shift()[0];use(q);R_.push(T('Q',{q},est(q)))}
+  if(R_.length){const n=L.length,sl=R_.slice(1);L.unshift(R_[0]);sl.forEach((x,j)=>{let k=Math.round((j+1)*n/(sl.length+1))+1+j;while(k<L.length&&L[k-1].t)k++;k<L.length?L.splice(k,0,x):L.splice(Math.max(1,L.length-1),0,x)})}
+  // the end of the day
+  if(!ends()){const q=due()[0]?.[0]||[...today].filter(isQ).at(-1)||[...pool].filter(([q])=>!used.has(q)).sort((a,b)=>a[1].n-b[1].n||a[1].last-b[1].last)[0]?.[0];
+   if(q){use(q);L.push(T('Q',{q,end:1},est(q)))}else{const c=[...today].filter(i=>!isQ(i)&&unit[i]);L.push(c.length?T('C',{of:c.slice(-9).sort((a,b)=>info[b].d-info[a].d).slice(0,3),end:1},5/60):T('C',{of:[],end:1},5/60))}}
+  for(const q of today)if(isQ(q)&&unit[q]&&!used.has(q)){const e=pool.get(q);pool.set(q,{last:di,n:e?e.n:0})}
+  const out=[];for(const x of L){const b=out.at(-1);let p;if(x.p){p=b&&b.src===x.p?b:null;if(!p||(x.i&&p.tasks.length))out.push(p={...x.p,src:x.p,why:out.some(o=>o.src===x.p)?'':x.p.why,more:out.some(o=>o.src===x.p),clips:[],tasks:[]})}else{p=b&&b.r==='q'?b:null;if(!p)out.push(p={r:'q',id:'q',n:'Questions in between',ch:'',why:'',clips:[],tasks:[]})}x.i?p.clips.push(x.i):p.tasks.push(x.t)}
+  for(const p of out)delete p.src;d.parts=out});
+ P.hours+=extra;P.asks={q:0,c:0,x:0};for(const d of P.days)for(const p of d.parts)for(const t of p.tasks)if(P.asks[t.k.toLowerCase()]!==undefined)P.asks[t.k.toLowerCase()]++;return P}
+function core(R,info,set,done={},frac={}){
  const D=dates(set),n=D.length,H=set.hours,sp=set.speed||1,T0=n*H;
  const open=i=>!(done[i]&&done[i]<set.made),v=a=>sum(a.map(i=>info[i].d))/3600/sp,rest=k=>1-(frac[k]||0);
  const v2=set.v===2,tests=v2&&set.tests||{};let half=1;const has=u=>!!tests[u.id]&&!done['T:'+u.id],tt=u=>has(u)?tests[u.id]/60*CHECK*half:0;
@@ -73,7 +112,7 @@ function make(R,info,set,done={},frac={}){
  let a=0;for(const x of line){x.a=a;a+=set.teacher?x.h:wd(x,cw);x.b=a}
  let cuts;if(set.teacher&&!v2){const q={};R.units.forEach(u=>{if(u.id==='fi'){q[4]=u.h/2;q[5]=u.h/2}else q[u.d]=(q[u.d]||0)+u.h});let s=seq[0]?.id==='start'?st:0;cuts=[];for(let i=1;i<=15;i++){s+=q[i];cuts.push(s)}while(cuts.length<n-1)cuts.push(a+1);cuts=cuts.slice(0,n-1)}
  else if(set.teacher){cuts=[];const last=d=>Math.max(0,...line.filter(x=>seq[x.j].d<=d).map(x=>x.b)),fi=line.filter(x=>seq[x.j].id==='fi');for(let i=1;i<=15;i++)cuts.push(i===4&&fi.length?(fi[0].a+fi.at(-1).b)/2:Math.max(cuts.at(-1)||0,last(i)));while(cuts.length<n-1)cuts.push(a+1);cuts=cuts.slice(0,n-1)}
- else{const c=a/n;cuts=[];for(let i=1;i<n;i++){const t=c*i,e=line.filter(x=>x.end&&Math.abs(x.b-t)<=c*.15).sort((x,y)=>Math.abs(x.b-t)-Math.abs(y.b-t))[0];cuts.push(e?e.b:t)}}
+ else{const c=a/n;cuts=[];for(let i=1;i<n;i++){const t=c*i,e=line.filter(x=>x.end&&Math.abs(x.b-t)<=c*.15).sort((x,y)=>Math.abs(x.b-t)-Math.abs(y.b-t))[0];cuts.push(e?e.b:set.mix?line.filter(x=>x.i&&info[x.i].q&&Math.abs(x.b-t)<=c*.2).sort((x,y)=>Math.abs(x.b-t)-Math.abs(y.b-t))[0]?.b??t:t)}}
  const days=D.map((date,i)=>({date,n:i+1,h:0,video:0,parts:[]}));let c=0;
  for(const x of line){const m=(x.a+x.b)/2;while(c<cuts.length&&m>cuts[c]+1e-9)c++;const d=days[c],u=seq[x.j];let p=d.parts.at(-1);if(!p||p.j!==x.j)d.parts.push(p={j:x.j,r:u.r,id:u.id,n:u.n,ch:u.ch||'',why:u.why||'',clips:[],w:0,task:{}});
   d.h+=x.h;if(x.i){const y=v([x.i]);p.clips.push(x.i);d.video+=y;p.w+=x.h-y}else{p.task[x.t]=(p.task[x.t]||0)+x.h}}
