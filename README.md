@@ -303,6 +303,18 @@ A file added with the buttons on a test page stays in that browser only (Indexed
 - Once a day, work left from earlier days is shared over the days that remain, with Undo. The teacher's 15-day planner is not touched.
 - Storage: every field is checked when it is read, and yesterday's copy (`dash-<id>-bak`) is used if a record is damaged.
 
+### Questions between the concepts
+
+A plan does not only follow the lecture. All of this is decided when the plan is made and then stays fixed:
+
+- **Order inside a chapter.** `mix.mjs` decides once after which concept each question comes and writes it into `data/plan-<id>.js`. A question never comes before a concept of its chapter that it needs (the clip list says which ones it needs), and waiting questions are spread out, about one after every 3 concepts. Run it after `build_plan.py`; the lecture's own order is kept in the same file under `lecture`.
+- **Questions that come back.** Every question returns after 2, then 7, then 20 study days. The first one opens the day, the others stand between the concepts. Playing the clip again ticks it.
+- **Recall check** after 5 concepts in a row without a question: three of them from memory.
+- **Tests in between:** half-way through a chapter with 8 or more questions, and a mixed test of earlier chapters every 6th study day.
+- **The end of the day** is always a question or a test, never a concept.
+
+This takes about an eighth of the day (`mixIn()` in `plan.js`). It never pushes a chapter lecture or a revision round out of the plan; in a very short plan only the last question of the day stays. "Questions between the concepts: No" in the plan form gives the old kind of plan. `plan_test.mjs afm` and `plan_test.mjs fr` check these rules over 280 pairs of plans each.
+
 ## 11. Search for a word said in the lectures
 
 The search box of a subject shows two lists: videos in which the word is said, with every moment, and clips with the word in their name.
