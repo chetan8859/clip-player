@@ -1,0 +1,17 @@
+// node plan_test.mjs: checks plans with mixed-in questions over many settings
+import fs from'node:fs';import{createRequire}from'node:module';const P=createRequire(import.meta.url)('./site/plan.js'),S=new URL('./site/data/',import.meta.url);let plans=0,bad={},ex={};const fail=(k,x)=>{bad[k]=(bad[k]||0)+1;ex[k]??=x};
+for(const id of[process.argv[2]||'afm']){let D,R;globalThis.addSubject=d=>D=d;globalThis.addPlan=d=>R=d;for(const f of[id+'.js','plan-'+id+'.js'])(0,eval)(fs.readFileSync(new URL(f,S),'utf8'));
+ const I={},at={};for(const c of D.ch)for(const a of[c.t,c.m])for(const[,xs]of a)for(const x of xs){I[x[0]]={d:x[3]-x[2],q:x[0].includes('-Q'),n:x[4],c:x[5]||''};if(!x[0].includes('-Q'))at[[D.v[x[1]],x[2],x[3]].join()]=x[0]}
+ const need=q=>I[q].c.split('|').filter(Boolean).map(c=>at[c.split(',').slice(1,4).join()]).filter(Boolean),tests=Object.fromEntries(R.units.filter(P.testable).map(u=>[u.id,P.testMin(u)])),un={};R.units.forEach(u=>u.c.forEach(i=>un[i]=u.id));
+ for(const days of[1,3,7,15,30,45,60,90,150,365])for(const hours of[.5,1,2,4,6,8,12])for(const v of[0,1,2,3]){const all=Object.keys(I),done=v===1?Object.fromEntries(R.units[0].c.concat(R.units[1].c.slice(0,30)).map((i,k)=>[i,1766600000-86400*(k%12)])):{};
+  const set={days,hours,start:'2026-12-25',off:v===2?[0]:[],speed:v===3?1.5:1,rounds:v===2?2:0,v:2,tests:v===3?{}:tests,papers:{rtp:['rtp-2026-05'],mtp:['mtp-1-2026-05','mtp-2-2026-05']},np:-1,made:Infinity,teacher:v===1&&days===15},A=P.make(R,I,{...set},done),M=P.make(R,I,{...set,mix:1},done);plans++;const w=`${id} ${days}d ${hours}h v${v}`;
+  const cl=p=>p.days.flatMap(d=>d.parts.flatMap(x=>x.clips)),a=cl(A),m=cl(M);if(new Set(m).size!==m.length)fail('clip twice',w);const lost=a.filter(i=>un[i]&&!m.includes(i)).length;if(lost)fail('fewer clips than without questions',w+' '+lost+' left '+JSON.stringify(M.left).slice(0,120));
+  const ids=M.days.flatMap(d=>d.parts.flatMap(p=>p.tasks.map(t=>t.id)));if(new Set(ids).size!==ids.length)fail('task id twice',w);
+  const seen=new Set(Object.keys(done)),pos=new Map(m.map((i,k)=>[i,k]));for(const q of m)if(I[q].q)for(const c of need(q))if(un[q]&&un[c]===un[q]&&pos.get(c)>pos.get(q))fail('question before its concept',w+' '+q);
+  let mx=0;for(const d of M.days){const L=d.parts.flatMap(p=>[...p.clips.map(i=>({i})),...p.tasks.map(t=>({t}))]);if(!L.length){fail('empty day',w+' day '+d.n);continue}const e=L.at(-1);if(e.i?!I[e.i].q:/^[RBC]/.test(e.t.k)&&!(e.t.k==='C'&&e.t.end))fail('day ends with a concept',w+' day '+d.n+' '+(e.i||e.t.k));if(e.t?.k==='C'){M.cEnd=(M.cEnd||0)+1}
+   for(const x of L){if(x.i)seen.add(x.i);else for(const q of[x.t.q,...(x.t.qs||[]),...(x.t.of||[])].filter(Boolean))if(!seen.has(q))fail('asks something not learned yet',w+' day '+d.n+' '+q)}
+   if(Math.abs(d.h-L.length)>1e9)0;mx=Math.max(mx,d.h)}
+  if(!M.over&&!set.teacher&&hours>=2&&mx>Math.max(hours*1.45,hours+1.2)){const A1=Math.max(...A.days.map(d=>d.h));if(mx>A1*1.25)fail('one day much too long',w+` ${mx.toFixed(1)} h, without questions ${A1.toFixed(1)}`)}
+  if(v===0&&((days===30&&hours===6)||(days===60&&hours===4)||(days===7&&hours===6)||(days===3&&hours===2)))console.log(w,'| rounds',M.rounds,'| per',M.per.toFixed(2),'longest',mx.toFixed(1),'| again',M.asks.q,'recall',M.asks.c,'tests between',M.asks.x,'| days closed by recall',M.cEnd||0,M.over?'TIGHT':'')}
+}
+console.log(plans,'pairs of plans; faults:',Object.keys(bad).length?bad:'none',ex);
