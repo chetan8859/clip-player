@@ -1,1 +1,1 @@
-const SUBJECTS=[{"id":"afm","short":"AFM","name":"Advanced Financial Management","course":"CA Final","teacher":"CA Ajay Agarwal","color":"#9c1f2e","order":1,"ch":15,"c":1103,"q":423}]
+const SUBJECTS=[{"id":"afm","short":"AFM","name":"Advanced Financial Management","course":"CA Final","teacher":"CA Ajay Agarwal","color":"#9c1f2e","order":1,"ch":15,"c":1103,"q":423},{"id":"fr","short":"FR","name":"Financial Reporting","course":"CA Final","teacher":"CA Aakash Kandoi","color":"#12305c","order":2,"ch":30,"c":1079,"q":649}]
