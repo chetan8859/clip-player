@@ -158,9 +158,11 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(st.classL
 document.addEventListener('keydown',e=>{if(!(e.repeat&&e.key===' '))wake()});land.addEventListener('change',wake);wake();
 // mouse: a click plays or pauses. Finger: a tap shows or hides the bar
 $('cv').onclick=e=>{if(menuWas||skipClick)return void(skipClick=false);const was=wasIdle,m=byMouse;tap(e,()=>{if(m||!st.classList.contains('in'))$('pp').onclick();else if(!was&&playing()){clearTimeout(idleT);hideBar()}})};
-function watch(p){const z=p?p.getPlayerState():2,t=p?p.getCurrentTime():0,now=Date.now();if(t!==seenT||![1,3,-1].includes(z)||z===3&&Z.s>1){seenT=t;seenAt=now}   // loading while enlarged is not an advertisement
+// an advertisement before the clip: YouTube says "not started" (-1) while its clock runs (measured 25.12.2026). Then nothing may lie over it, so that Skip can be pressed
+let adRun=0,adRunAt=0;
+function watch(p){const z=p?p.getPlayerState():2,t=p?p.getCurrentTime():0,now=Date.now();if(z!==-1||now-adRunAt>2500)adRun=0;if(z===-1&&t!==seenT){adRun++;adRunAt=now}if(adRun>2)$('tap').hidden=true;if(t!==seenT||![1,3,-1].includes(z)||z===3&&Z.s>1){seenT=t;seenAt=now}   // loading while enlarged is not an advertisement
 
- const ad=[1,3,-1].includes(z)&&now-seenAt>2500;if(ad!==st.classList.contains('ad')){st.classList.toggle('ad',ad);fit();wake()}if(!ad||z===3)adT=now;const big=ad&&now-adT>1000;if(big!==adBig){adBig=big;fit()}if(!playing()&&st.classList.contains('idle'))wake()}
+ const ad=adRun>2||[1,3,-1].includes(z)&&now-seenAt>2500;if(ad!==st.classList.contains('ad')){st.classList.toggle('ad',ad);fit();wake()}if(!ad||z===3)adT=now;const big=ad&&now-adT>1000;if(big!==adBig){adBig=big;fit()}if(!playing()&&st.classList.contains('idle'))wake()}
 $('fs').hidden=!canFs;$('fs').onclick=async()=>{if(full())return(document.exitFullscreen||document.webkitExitFullscreen).call(document);try{await(st.requestFullscreen||st.webkitRequestFullscreen).call(st);await screen.orientation.lock('landscape')}catch{}};
 
 // ---- easy explanations
@@ -220,7 +222,7 @@ function page(){label();
  $('yt').href=`https://www.youtube.com/watch?v=${clip.v}&t=${clip.s}s`;$('easy').hidden=!clip.k||clip.k.includes('-Q');
  $('al').hidden=$('li').hidden=!cs.length;$('ol').replaceChildren();for(const c of cs){const l=document.createElement('li'),b=document.createElement('button');b.textContent=`${c.n} (needed at ${f(c.at)})`;b.onclick=()=>show(c);l.append(b);$('ol').append(l)}}
 // no start after a moment (the browser wants a tap first): offer a play button
-function ask(){const me=clip;setTimeout(()=>{if(clip===me&&!cur&&!ex&&!ended&&![1,3].includes(Q.getPlayerState()))$('tap').hidden=false},2500)}
+function ask(){const me=clip;setTimeout(()=>{if(clip===me&&!cur&&!ex&&!ended&&adRun<3&&![1,3].includes(Q.getPlayerState()))$('tap').hidden=false},2500)}
 // ---- video
 if(!ID.test(clip.v)||clip.e<=clip.s){$('msg').textContent='Open this page from a clip link in the notes PDF or the Excel file.'}
 else{
@@ -234,7 +236,7 @@ window.onYouTubeIframeAPIReady=()=>{
  setTimeout(fit);Q=new YT.Player('q',{videoId:clip.v,playerVars:vars(clip.at,waitEasy?0:1),events:{onReady:()=>{fit();setInterval(tick,200);if(waitEasy)return;Q.playVideo();ask()},onPlaybackRateChange:rated,onStateChange:e=>{if(e.data===1){$('tap').hidden=true;setRate(Q);own.add(Q);begun.add(Q);waitEasy=false;if(ex&&!cur){ex.next=null;leave();if(ended)again()}}},onError:e=>$('msg').textContent='YouTube could not play this clip (code '+e.data+'). Use Open on YouTube.'}});
 };
 function show(c){if(!Q||!Q.pauseVideo)return;unzoom();if(ex){ex.next=null;leave()}cur=c;c.done=true;ended=false;stopClose();$('end').hidden=$('tap').hidden=true;Q.pauseVideo();if(cReady)C.pauseVideo();$('cl').hidden=true;$('tag').hidden=$('back').hidden=false;$('tag').textContent='Concept needed here: '+c.n;$('why').hidden=!c.k;label();named();play(c);
- setTimeout(()=>{if(cur===c&&!ex&&!(cReady&&[1,2,3].includes(C.getPlayerState())))$('tap').hidden=false},3500)}
+ setTimeout(()=>{if(cur===c&&!ex&&adRun<3&&!(cReady&&[1,2,3].includes(C.getPlayerState())))$('tap').hidden=false},3500)}
 $('why').onclick=()=>{if(!cur||!cur.k||ex)return;const c=cur;if(cReady)C.pauseVideo();explain(c.k,'▶ Go to the concept clip',()=>{if(cur===c&&cReady)C.playVideo()},false,true)};
 function play(c){$('cl').hidden=false;$('ql').style.visibility='hidden';if(phone.matches||land.matches)scrollTo(0,0);if(C){own.delete(C);if(cReady)C.loadVideoById({videoId:c.v,startSeconds:c.s})}
  else setTimeout(fit),C=new YT.Player('c',{videoId:c.v,playerVars:vars(c.s,1),events:{onPlaybackRateChange:rated,onStateChange:e=>{if(e.data===1){setRate(C);own.add(C);begun.add(C);$('tap').hidden=true;if(!cur)return C.pauseVideo();if(ex){ex.next=null;leave()}}},onReady:()=>{cReady=true;fit();if(cur===c)C.playVideo();else if(cur)C.loadVideoById({videoId:cur.v,startSeconds:cur.s});else C.pauseVideo()}}})}
