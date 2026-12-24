@@ -44,6 +44,8 @@ ul.clips{list-style:none;margin:0;padding:0 0 10px 44px}.clips li{display:grid;g
 .play{color:var(--clip);font-weight:600;text-underline-offset:4px;text-decoration-thickness:1px;padding:8px 0;overflow-wrap:anywhere}.q .play{color:var(--ques)}.play:visited{color:#6a4a8c}.play:hover{text-decoration-thickness:3px}
 .info{grid-column:1;color:var(--soft);font-size:16px;line-height:1.3;margin-top:-6px;padding-bottom:6px}
 .easy{grid-column:2;grid-row:1/3;background:var(--easy);color:#fff;text-decoration:none;font-weight:600;border-radius:4px;padding:10px 13px;min-height:44px;font-size:16px;white-space:nowrap}.easy:hover{background:#0c5525}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0}.seg button{font:inherit;font-weight:600;color:var(--ink);background:none;border:2px solid var(--ink);border-radius:4px;padding:8px 14px;min-height:46px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.said .play{padding:8px 0 0}.at{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 6px;padding:2px 0 6px}.at a,.at button{font:inherit;color:var(--clip);background:none;border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-height:40px;text-decoration:none;font-variant-numeric:tabular-nums;cursor:pointer}.at a:hover,.at button:hover{border-color:var(--clip)}.at a:visited{color:#6a4a8c}.ledger.said{margin-top:14px}
 .found{margin:24px 0 0}.note{padding:24px 0 60px}.hits{padding:0 0 60px!important}
 @media (max-width:560px){.wrap{padding:0 16px}.book{width:min(272px,86vw)}.cols,.row{grid-template-columns:44px minmax(0,1fr) 62px 66px}.cols{font-size:14px}.row b{font-size:19px}summary b{font-size:19px}summary span{font-size:15px}
  ul.clips{padding-left:12px}details .clips{padding-left:44px}.easy{padding:10px 11px}.short{display:none}}
@@ -59,10 +61,32 @@ const app=document.getElementById('app'),data={},wait={};
 window.addSubject=d=>{data[d.id]=d};
 const load=id=>wait[id]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='data/'+id+'.js';s.onload=()=>data[id]?ok(data[id]):no();s.onerror=()=>{delete wait[id];no()};document.head.append(s)});
 const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e};
+// ---- words said in the lectures: data/words-<id>.js holds word -> moments, made by build_words.py
+const words={},wwait={};window.addWords=d=>{words[d.id+d.l]=d};
+const loadWords=(id,l)=>wwait[id+l]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='data/words-'+id+(l==='en'?'':'-'+l)+'.js';s.onload=()=>words[id+l]?ok(words[id+l]):no();s.onerror=()=>{delete wwait[id+l];no()};document.head.append(s)});
+// moments of a query: [[video, [seconds...]]...]; several words must be said within 20 seconds of each other
+function said(D,q){const I=D.w,toks=(q.toLowerCase()
+  // 'Ind AS 116': the subtitles rarely write Ind AS, and 116 alone is clear enough. P&L, P/E and N(d1) are one word in the index
+  .replace(/\bind\s*as\s*(?=1[01]\d\b)/g,'').replace(/\bp\s*(?:&|and|\/)\s*l\b/g,'pnl').replace(/\bp\s*\/\s*e\b/g,'pe').replace(/\bn\s*\(?\s*d\s*([12])\)?/g,'nd$1').match(/[a-z]+|[0-9]+|[\u0900-\u097f]+/g)||[]).filter(t=>!(D.no??=new Set(D.x)).has(t));if(!toks.length)return null;
+ // from 4 letters a word also finds its longer forms (hedge, hedged); short ones only themselves, unless nothing else fits
+ const long=t=>Object.keys(I).filter(k=>k.startsWith(t)),sets=toks.map((t,n)=>{let ks=[t,t+'s'].filter(k=>I[k]);if(!/^\d/.test(t)&&(t.length>3||t.length===3&&!ks.length&&n===toks.length-1))ks=long(t);const m=new Map();
+  for(const k of ks)for(const p of I[k].split(';')){const[v,l]=p.split(':');let x=0;const a=m.get(v)||[];for(const n of l.split(','))a.push(x+=parseInt(n,36));m.set(v,a)}for(const a of m.values())a.sort((x,y)=>x-y);return m});
+ sets.sort((a,b)=>a.size-b.size);const out=[];
+ for(const[v,a]of sets[0]){const o=sets.slice(1).map(m=>m.get(v));if(o.some(x=>!x))continue;const r=[];for(const x of a)if((!r.length||x-r[r.length-1]>=15)&&o.every(l=>{let i=0,j=l.length;while(i<j){const h=i+j>>1;l[h]<x-20?i=h+1:j=h}return l[i]<=x+20}))r.push(x);if(r.length)out.push([parseInt(v,36),r])}
+ return out.sort((x,y)=>y[1].length-x[1].length)}
+const mmss=s=>(s>=3600?(s/3600|0)+':'+String((s/60|0)%60).padStart(2,'0'):(s/60|0))+':'+String(s%60).padStart(2,'0');
 const link=(c,h,...k)=>{const a=el('a',c,...k);a.href=h;return a};
 const num=(n,w)=>n+' '+w+(n===1?'':'s'),len=s=>s<60?s+' sec':Math.round(s/60)+' min';
 const url=(d,x,easy)=>{const u=new URLSearchParams({v:d.v[x[1]],s:x[2],e:x[3],n:x[4].slice(0,90)}),con=x[0].includes('-C');if(con)u.set('k',x[0]);if(easy)u.set('x','1');if(x[5])u.set('c',x[5]);if(d.id!=='afm')u.set('sub',d.id);return d.player+'?'+u};
 const out=(c,h,t)=>{const a=link(c,h,t);a.target='_blank';a.rel='noopener';return a};
+// one lecture of the word search: its clips with the moments; a moment starts 4 seconds early and runs to the end of its clip
+function saidIn(d,D,v,ts,open){const t=el('details','',el('summary','',el('b','',D.t[v]),el('span','',num(ts.length,'time')))),items=d.by[v]||[];let done=false;
+ const go=(x,s)=>{const u=new URLSearchParams({v:d.v[v],s:Math.max(x?x[2]:0,s-4),e:x?x[3]:s+120,n:x?x[4].slice(0,90):D.t[v]+', '+mmss(s)});if(d.id!=='afm')u.set('sub',d.id);return d.player+'?'+u};
+ const fill=()=>{if(done)return;done=true;const g=new Map();for(const s of ts){const x=items.filter(x=>s>=x[2]-2&&s<x[3]).sort((a,b)=>a[3]-a[2]-(b[3]-b[2]))[0]||null;g.has(x)?g.get(x).push(s):g.set(x,[s])}
+  t.append(el('ul','clips',...[...g].sort((a,b)=>!a[0]-!b[0]||b[1].length-a[1].length||a[1][0]-b[1][0]).map(([x,l])=>{const w=el('div','at'),mk=s=>{const a=out('',go(x,s),mmss(s));a.setAttribute('aria-label','Play from '+mmss(s));return a};w.append(...l.slice(0,8).map(mk));
+   if(l.length>8){const b=el('button','',`${l.length-8} more`);b.type='button';b.onclick=()=>b.replaceWith(...l.slice(8).map(mk));w.append(b)}
+   return el('li',x&&x[0].includes('-Q')?'q':'',x?out('play',go(x,l[0]),x[4]):el('b','','Between the clips'),el('span','info',x?(x[0].includes('-Q')?'Question':'Concept'):''),w)})))};
+ t.addEventListener('toggle',()=>t.open&&fill());if(open){fill();t.open=true}return t}
 function clip(d,x,where){const q=x[0].includes('-Q'),li=el('li',q?'q':'',out('play',url(d,x),x[4]),el('span','info',[q?'Question':'Concept',len(x[3]-x[2]),where].filter(Boolean).join(', ')));
  if(!q){const e=out('easy',url(d,x,true),'Easy');e.append(el('span','short',' version'));e.setAttribute('aria-label','Easy version: '+x[4]);li.append(e)}return li}
 const count=a=>{const q=a.filter(x=>x[0].includes('-Q')).length,c=a.length-q;return[c&&num(c,'concept'),q&&num(q,'question')].filter(Boolean).join(', ')};
@@ -80,14 +104,20 @@ function subject(s,d){document.title=s.name;
   ...d.ch.map((c,i)=>link('row','#'+s.id+'/'+c.id,el('span','no',String(i+1)),el('b','',c.n),el('span','num',String(c.c)),el('span','num',String(c.q)))),
   el('div','row total',el('span'),el('span','','Total'),el('span','num',String(s.c)),el('span','num',String(s.q))));
  const all=d.ch.flatMap(c=>[...c.t.flatMap(([t,a])=>a.map(x=>({x,c,t}))),...c.m.flatMap(([,a])=>a.map(x=>({x,c,t:x[6]})))]).map(o=>({...o,k:(o.x[4]+' '+o.t+' '+o.c.n).toLowerCase(),n:o.x[4].toLowerCase()}));
+ let mode='',failed=false;d.by??=(()=>{const b={};for(const o of all)(b[o.x[1]]??=[]).push(o.x);return b})();
  const key='find-'+s.id,find=()=>{const w=box.value.toLowerCase().split(/\s+/).filter(Boolean);try{sessionStorage.setItem(key,box.value)}catch{}
   if(!w.length)return body.replaceChildren(chapters);
   const hit=all.filter(o=>w.every(y=>o.k.includes(y))).sort((a,b)=>w.every(y=>b.n.includes(y))-w.every(y=>a.n.includes(y)));
-  if(!hit.length)return body.replaceChildren(el('p','note','No clip matches these words. Try one word, or clear the search to see the chapters.'));
-  const p=el('p','found',hit.length>80?`${hit.length} clips found, first 80 shown. Add a word to narrow it.`:num(hit.length,'clip')+' found');p.setAttribute('role','status');
-  body.replaceChildren(p,el('ul','clips hits',...hit.slice(0,80).map(o=>clip(d,o.x,o.c.n))))};
- box.oninput=find;try{box.value=sessionStorage.getItem(key)||''}catch{}
- app.replaceChildren(cover(s,s.name,`${s.course}, ${s.teacher}`,[['All subjects','#']]),el('main','wrap',el('label','find',el('span','','Find a topic or question'),box),body));find()}
+  const l=/[\u0900-\u097f]/.test(box.value)?'hi':'en',D=words[s.id+l],H=D&&said(D,box.value),n=H?H.reduce((a,x)=>a+x[1].length,0):0;
+  if(!D&&!failed)loadWords(s.id,l).then(()=>box.isConnected&&find(),()=>{failed=true;box.isConnected&&find()});
+  const show=mode||(!D&&!failed||n?'said':'clips'),seg=(k,t)=>{const b=el('button','',t);b.type='button';b.setAttribute('aria-pressed',show===k);b.onclick=()=>{mode=k;failed=false;find()};return b};
+  const p=el('p','found');p.setAttribute('role','status');const top=el('div','seg',seg('said',`Said in the lectures${H?` (${n})`:''}`),seg('clips',`Clip names (${hit.length})`));
+  if(show==='clips'){p.textContent=(!D&&failed?'The words of the lectures did not load, so only clip names were searched. Check the internet connection, then press "Said in the lectures". ':'')+(!hit.length?'No clip has these words in its name. Try one word, or clear the search to see the chapters.':hit.length>80?`${hit.length} clips found, first 80 shown. Add a word to narrow it.`:num(hit.length,'clip')+' found');return body.replaceChildren(top,p,el('ul','clips hits',...hit.slice(0,80).map(o=>clip(d,o.x,o.c.n))))}
+  if(!D){p.textContent=failed?'The words of the lectures did not load. Check the internet connection, then press the button again.':'Loading the words of the lectures…';return body.replaceChildren(top,p)}
+  p.textContent=!H?'This word is too common to search. Add the word you are looking for.':!n?'Nobody says this in the lectures. Try a shorter word or another spelling.':`Said ${num(n,'time')} in ${num(H.length,'video')}. Press a time to play from there.`;
+  const L=el('div','ledger ruled said',...(H||[]).map(([v,ts],i)=>saidIn(d,D,v,ts,!i)));body.replaceChildren(top,p,H&&n?L:'')};
+ let slow; box.oninput=()=>{failed=false;clearTimeout(slow);slow=setTimeout(find,140)};try{box.value=sessionStorage.getItem(key)||''}catch{}
+ app.replaceChildren(cover(s,s.name,`${s.course}, ${s.teacher}`,[['All subjects','#']]),el('main','wrap',el('label','find',el('span','','Find a topic, a question or a word said in a lecture'),box),body));find()}
 
 function chapter(s,d,c){document.title=c.n+', '+s.short;const i=d.ch.indexOf(c),m=el('main','wrap');
  m.append(topics(d,c.t,true));
