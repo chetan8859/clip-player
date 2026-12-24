@@ -62,6 +62,8 @@ ol{padding-left:22px}li{margin:6px 0}li button{min-height:36px;padding:5px 10px;
 //   &c=<at>,<video>,<start>,<end>,<key>,<title>|...   concepts a question needs, and when
 // Keys: 06-C05 (concept) or 06-Q05.2.1 (reason at a step). a/06.json holds texts and voice times, a/06.hi.m4a and a/06.en.m4a the voices.
 const $=i=>document.getElementById(i);let h=new URLSearchParams(location.hash.length>1?location.hash.slice(1):location.search);
+// &sub=<subject>: that subject's parts.json and a/ folder sit in a folder of the same name. AFM links have none.
+const SUB=/^[a-z]{2,8}$/.test(h.get('sub')||'')?h.get('sub'):'',DIR=SUB?SUB+'/':'';
 const ID=/^[\w-]{11}$/,KEY=/^\d\d-(C\d+|Q\d+\.\d+\.\d+)$/,mute=h.get('m')==='1';
 const store={get:(k,d)=>{try{return localStorage.getItem(k)||d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 let clip,cs,fresh=true,loadAt=0;   // fresh: the video has reached this clip (false for a moment after Next or Previous)
@@ -127,14 +129,14 @@ function fold(m){min=m;$('ex').classList.toggle('min',m);$('mn').textContent=m?'
 const vp=()=>{const p=!au.paused;$('vp').textContent=p?'⏸':'🔊';$('vp').setAttribute('aria-label',p?'Pause voice':'Play voice')};for(const n of['play','pause'])au.addEventListener(n,vp);vp();
 $('vp').onclick=()=>{keepEx();if(!au.paused)au.pause();else if(exEnd&&au.currentTime<exEnd&&au.readyState>1)au.play();else speak(store.get('voice','hi'))};
 $('mn').onclick=()=>{fold(!min);store.set('min',min?'1':'0');keepEx()};
-async function book(k){const n=k.slice(0,2);if(!books[n]){const r=await fetch('a/'+n+'.json');if(!r.ok)throw 0;books[n]=await r.json()}return books[n][k]}
+async function book(k){const n=k.slice(0,2);if(!books[n]){const r=await fetch(DIR+'a/'+n+'.json');if(!r.ok)throw 0;books[n]=await r.json()}return books[n][k]}
 function draw(){if(ex)$('xt').textContent=ex.d?ex.d[$('lang').value]||ex.d.en:''}
 async function explain(k,label,next,hold,open){
  stopVoice();const me=ex={k,d:null,next,hold,label};$('xh').textContent=k.includes('-Q')?'Why this concept here?':'Easy version';fold(!open&&store.get('min','0')==='1');$('xt').textContent='';$('ex').hidden=false;$('tap').hidden=true;$('ex').scrollTop=0;if(phone.matches||land.matches)scrollTo(0,0);else $('ex').scrollIntoView({block:'nearest'});
  try{me.d=await book(k);if(!me.d)throw 0}catch{if(ex===me)leave();return}
  if(ex!==me)return;draw();speak(store.get('voice','hi'));
 }
-function speak(l){if(!ex||!ex.d)return;const t=ex.d.t&&ex.d.t[l];if(!t)return;stopClose();const src='a/'+ex.k.slice(0,2)+'.'+l+'.m4a',me=ex;
+function speak(l){if(!ex||!ex.d)return;const t=ex.d.t&&ex.d.t[l];if(!t)return;stopClose();const src=(SUB?'../clip-player-voices/'+DIR:'')+'a/'+ex.k.slice(0,2)+'.'+l+(t[2]?'-'+t[2]:'')+'.m4a',me=ex;   // t[2]: file number of a long lecture
  $('vhi').classList.toggle('on',l==='hi');$('ven').classList.toggle('on',l==='en');exEnd=t[1];
  const go=()=>{if(ex!==me)return;au.currentTime=t[0];au.play().catch(()=>{$('vh').textContent='Tap a voice button to listen.'})};
  if(au.dataset.s!==src){au.dataset.s=src;au.src=src;au.addEventListener('loadedmetadata',go,{once:true});au.load()}else go()}
@@ -151,7 +153,7 @@ $('easy').onclick=()=>{if(!Q||!Q.pauseVideo)return;Q.pauseVideo();stopClose();$(
 // ---- next / previous part of the lecture: parts.json lists every clip in the order of the PDFs
 let all=null;
 async function parts(){
- if(!all){let L;try{const r=await fetch('parts.json');if(!r.ok)return;L=await r.json()}catch{return}
+ if(!all){let L;try{const r=await fetch(DIR+'parts.json');if(!r.ok)return;L=await r.json()}catch{return}
   all=L.flatMap(l=>l.p.map(([id,s,e,n,c])=>({id,s,e,n,c,v:l.v,l:l.l,ln:l.n})))}
  const A=all,q=!!cs.length||!clip.k,same=A.map((x,i)=>i).filter(i=>A[i].v===clip.v&&A[i].s===clip.s&&A[i].e===clip.e),i=same.find(i=>A[i].id.includes('-Q')===q)??same[0];
  const set=(b,x,w)=>{const o=$(b);o.hidden=!x;if(!x)return;const t=document.createElement('small'),m=document.createElement('span');t.textContent=x.l!==A[i].l?w[1]+': '+x.ln:w[0];m.textContent=x.n;o.replaceChildren(t,m);o.onclick=()=>go(x)};
@@ -163,7 +165,7 @@ async function parts(){
 // The next clip is loaded into the same page, because a browser leaves full screen when the page changes.
 // replaceState, not a new history entry: the tab can then still close itself at the end
 function go(x){
- const u=new URLSearchParams({v:x.v,s:x.s,e:x.e,n:x.n});if(x.id.includes('-C'))u.set('k',x.id);if(x.c)u.set('c',x.c);if(mute)u.set('m','1');const url=location.pathname+'?'+u;
+ const u=new URLSearchParams({v:x.v,s:x.s,e:x.e,n:x.n});if(SUB)u.set('sub',SUB);if(x.id.includes('-C'))u.set('k',x.id);if(x.c)u.set('c',x.c);if(mute)u.set('m','1');const url=location.pathname+'?'+u;
  stopClose();if(!Q||!Q.loadVideoById)return location.replace(url);
  const same=x.v===clip.v;hideConcept();history.replaceState(null,'',url);h=u;read();ended=waitEasy=false;$('end').hidden=true;$('msg').textContent='';fresh=false;loadAt=Date.now();keyP=null;
  if(same){Q.seekTo(clip.s,true);Q.playVideo()}else{own.delete(Q);Q.loadVideoById({videoId:clip.v,startSeconds:clip.s})}
