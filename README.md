@@ -211,7 +211,7 @@ Tools: Python 3 with `edge-tts`, `pymupdf`, `pillow`, `numpy` and `xlsxwriter`; 
 3. Run `python3 build_library.py`. The result is in `site/data/` beside it. It stops with an error if a clip or chapter is missing. The new book appears without changing the page.
 4. Put the subject's `parts.json` and easy texts in a folder with its id (`fr/parts.json`, `fr/a/NN.json`) and its voices in `clip-player-voices/<id>/a/`. Its links carry `sub=<id>`. AFM is the only subject without a folder.
 5. The checking and building scripts contain AFM's chapter codes and lecture names (`CH`, `NAME`). Change those too.
-6. Add the subject's study route to `build_plan.py` (order of chapters, hours, reasons) and run it. Without `plan-<id>.js` the dashboard cannot plan that subject.
+6. Add the subject's study route to `build_plan.py` (order of chapters, hours, reasons) and run it, then run `mix.mjs` (section 10: it fixes after which concept each question comes). Without `plan-<id>.js` the dashboard cannot plan that subject.
 
 To ask an AI assistant for it: *"Read the README of the clip-player repo. Make the subject [name] from this playlist: [link], the same way as AFM."*
 
