@@ -43,6 +43,7 @@ If something is wrong in a note, correct the note and build again. Do not correc
 | `library/data/papers.js`, `library/papers/` | List and files of chapter tests, RTPs and MTPs (section 10) | `papers.mjs` |
 | `library/data/words-<subject>.js`, `words-<subject>-hi.js` | Words said in the lectures and their moments (section 11) | `build_words.py` |
 | `library/sync.js`, `library/data/sync.js` | Study codes: locking and merging, and the address of the online store (section 12) | written by hand |
+| `library/install.js`, `library/manifest.webmanifest`, `library/icon-*.png` | Installing the site as an app (section 13) | written by hand |
 | `library/sw.js`, `library/icon.png` | Needed to show notifications | written by hand |
 | `fr/` | `parts.json` and easy texts of FR (AFM's are in the main folder) | `parts.py`, `voice.py` |
 | `library/anek-*.woff2` | The font (Anek Latin, open licence, from Google Fonts) | downloaded |
@@ -290,3 +291,10 @@ Every person gets a code of 12 letters and numbers (People page). Typed on anoth
 - **Merging** (`sync.js`). The browser remembers what both sides last agreed on, so ticks from both devices are kept, a removed tick stays removed and study time adds up. If both made a new plan, the newer one is used; a plan the student made always beats one remade by the daily catch-up.
 - **Without the internet** everything goes on in the browser and is sent later.
 - **The store** is `scripts/library/sync-worker/worker.js`: a Cloudflare Worker with one Durable Object per code. It answers only this site, limits requests and new parcels per address, and deletes a parcel after 400 days without a change. Its address is in `library/data/sync.js`; an empty address switches codes off. `local.mjs` runs the same store on a PC for tests.
+
+## 13. Install as an app
+
+- `manifest.webmanifest` gives the name, icons and start page. Its scope is the whole site, so clips open inside the app too.
+- `install.js` keeps the browser's own install question until the button is pressed. Where a browser has no such question (iPhone, Firefox, Safari), the button shows the steps instead.
+- The offer appears once per browser. The button stays on the first page of the library and on the People page, and disappears inside the installed app.
+- On an iPhone the app has its own storage and starts empty: the study code brings the progress over. The app needs the internet; nothing is kept for offline use.
