@@ -11,6 +11,27 @@ Subjects: CA Final AFM (18 lectures, 15 chapters, 1,103 concepts, 423 questions)
 
 This file explains how each piece is made, so that another subject or a new feature can be added later.
 
+## Start here: from only a link to a finished subject
+
+All you need at the start is the link of a YouTube playlist (or of one video) whose lectures have subtitles; YouTube's automatic ones are enough. It is not one button: scripts do the mechanical steps, an AI agent writes the notes, and a person decides and checks.
+
+| Step | Who | What comes out | Details |
+|---|---|---|---|
+| 1. Give the link: `node fromlink.mjs <link> titles.tsv` | script | the list of lectures | section 5, step 1 |
+| 2. Save the subtitles: `subs.mjs`, `joinsubs.py`, `mkwork.py` | script | a transcript with times for each lecture | step 2 |
+| 3. Photograph the board: `capture.mjs`, `sheets.py` | script | pictures of what the teacher wrote | step 3 |
+| 4. Write the notes from transcript and pictures | AI agent, with `BRIEF.md` | every concept and question with its start, end and links | steps 4 and 5 |
+| 5. Write the easy versions | AI agent, with `EASY.md` | simple texts in English and Hinglish | step 6 |
+| 6. Make the voices | script | Hindi and English audio | step 7 |
+| 7. Link and build | script; the table of links between lectures is written per subject | PDFs, Excel, clip list, library data | steps 8 and 9 |
+| 8. Name the chapters, their order and hours | you or the AI | the subject's book, study plan and chapter tests | section 6 |
+| 9. Make the word search: `build_words.py` | script | which word is said in which video, and when | section 11 |
+| 10. Upload, wait about 5 minutes, check | you or the AI | the subject is on the site | section 7 |
+
+The shortest way is to give an AI agent that can work on your PC this sentence: *"Read the README of the clip-player repo. Make the subject [name] from this playlist: [link], the same way as AFM."*
+
+RTPs, MTPs and test papers do not come from the link. You add them yourself (section 10).
+
 ## 1. How it fits together
 
 ```
@@ -146,7 +167,8 @@ Make one **work folder** (`S` below) and copy the files of `scripts/` into it. I
 
 | Step | Command |
 |---|---|
-| 2 | `python3 mkwork.py S` |
+| 1 | `node fromlink.mjs <playlist or video link> S/titles.tsv` |
+| 2 | `node subs.mjs S/titles.tsv S/subs`, `python3 joinsubs.py S S/subs`, then `python3 mkwork.py S` (make the folder `S/work` first) |
 | 3 | `node capture.mjs`, then `python3 sheets.py S NN FRAMES` |
 | 5 | `python3 check.py S NN`, then inside `S`: `python3 arith.py` |
 | 6 | `python3 easycheck.py S NN` |
@@ -156,11 +178,11 @@ Make one **work folder** (`S` below) and copy the files of `scripts/` into it. I
 | 9 | `python3 library/build_library.py` (reads the folders named in `subject.json`) |
 | 10 | `node ghup.mjs a NN.json NN.hi.m4a NN.en.m4a`, then `python3 livecheck.py SITE 600` |
 
-`capture.mjs`, `ghup.mjs` and `player_test.mjs` control a Chrome window that was started with remote debugging on port 9222 and is signed in by the owner. `capture.mjs` is written for Windows (it uses the `TEMP` folder).
+`fromlink.mjs`, `subs.mjs`, `capture.mjs`, `ghup.mjs` and `player_test.mjs` control a Chrome window that was started with remote debugging on port 9222 and is signed in by the owner. `capture.mjs` is written for Windows (it uses the `TEMP` folder).
 
-1. **List the lectures.** `titles.tsv`: one line per lecture, video ID, a tab, then the title. The line number is the lecture number.
-2. **Subtitles.** Save the original Hindi subtitles and YouTube's English translation for every video, as `hi.json` (`{videoId: [[start in ms, length in ms, text], ...]}`) and `en.json` (the same inside `{"en": ...}`). There is no script for saving them. `mkwork.py` turns them into `NN.txt` and `NN.hi.txt`, with the time in seconds at the start of each line.
-3. **Photos of the board.** Put the video IDs and lengths at the top of `capture.mjs`. It saves one picture every 45 seconds through a muted browser tab. `sheets.py` puts four on a sheet. Look for frozen pictures: one lecture had the same picture for over an hour of video and had to be captured again.
+1. **List the lectures.** `fromlink.mjs` writes `titles.tsv` from the link: one line per lecture, video ID, a tab, then the title. The line number is the lecture number, so delete lectures you do not want before going on. Private and deleted videos are left out.
+2. **Subtitles.** `subs.mjs` plays each video for a moment, muted, and saves its original subtitles and YouTube's English translation, one file per video. It can be started again and goes on where it stopped; a video without any subtitles is reported as FAIL. `joinsubs.py` puts them together as `hi.json` (`{videoId: [[start in ms, length in ms, text], ...]}`) and `en.json` (the same inside `{"en": ...}`), and prints the line of video lengths that step 3 needs. `mkwork.py` turns them into `NN.txt` and `NN.hi.txt`, with the time in seconds at the start of each line. If a playlist also has long marathon videos, look for parts that repeat other lectures, so they are not written twice.
+3. **Photos of the board.** Put the line from `joinsubs.py` at the top of `capture.mjs`. It saves one picture every 45 seconds through a muted browser tab. `sheets.py` puts four on a sheet. Look for frozen pictures: one lecture had the same picture for over an hour of video and had to be captured again.
 4. **Write the notes.** An AI agent follows `BRIEF.md`, one agent per lecture, working through the video in parts of about 40 minutes. Main rules:
    - The board is the authority for figures and formulas, because automatic subtitles contain many mistakes.
    - Start a clip where the teacher begins the idea. One idea per concept, 15 minutes at most.
