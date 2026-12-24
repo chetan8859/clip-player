@@ -4,10 +4,10 @@ Long YouTube lectures cut into small parts: one clip per concept and one per que
 
 | Page | Address |
 |---|---|
-| Study library: subject, then chapters, then topics | https://chetan8859.github.io/clip-player/library/ |
+| Study library with the study dashboard: plan, timer, reminders, progress | https://chetan8859.github.io/clip-player/library/ |
 | Clip player: opens from a clip link | https://chetan8859.github.io/clip-player/ |
 
-First subject: CA Final AFM (18 lectures, 15 chapters, 1,103 concepts, 423 questions).
+Subjects: CA Final AFM (18 lectures, 15 chapters, 1,103 concepts, 423 questions) and CA Final FR (30 chapters, 1,728 clips). FR's voices are in a second repo, `clip-player-voices`, because of their size.
 
 This file explains how each piece is made, so that another subject or a new feature can be added later.
 
@@ -37,6 +37,11 @@ If something is wrong in a note, correct the note and build again. Do not correc
 | `library/index.html` | The study library page | written by hand |
 | `library/data/subjects.js` | List of subjects | `build_library.py` |
 | `library/data/afm.js` | Chapters, topics and clips of one subject | `build_library.py` |
+| `library/dash.js`, `library/dash.css` | The study dashboard, on the library and on the player (section 9) | written by hand |
+| `library/plan.js` | Makes a day plan from a number of days | written by hand |
+| `library/data/plan-<subject>.js` | The study route of a subject: chapters in order, hours, reasons | `build_plan.py` |
+| `library/sw.js`, `library/icon.png` | Needed to show notifications | written by hand |
+| `fr/` | `parts.json` and easy texts of FR (AFM's are in the main folder) | `parts.py`, `voice.py` |
 | `library/anek-*.woff2` | The font (Anek Latin, open licence, from Google Fonts) | downloaded |
 | `scripts/` | The scripts and writing briefs that make everything above (sections 5 to 7) | written by hand |
 
@@ -58,6 +63,10 @@ There is no server, database or build service. GitHub Pages serves the files as 
 | `k` | Key of the easy version | `01-C04` |
 | `x=1` | Open the easy version, with voice, before the clip | |
 | `c` | Concepts a question needs, separated by a vertical bar (below) | |
+| `sub` | Subject folder. Leave it out for AFM | `fr` |
+| `pl=1` | Opened from the plan: Next is the next clip of the plan, and it starts by itself | |
+| `pl=f` | Opened from the dashboard without a plan: the next part starts by itself | |
+| `at` | Go on from this second of the lecture | `at=930` |
 | `m=1` | Mute everything, for testing | |
 
 Each concept in `c` is `at,video,start,end,key,title`. `at` is the second in the question video when the concept is needed. Values must be URL-encoded. Keep the whole link under about 1,900 characters: Excel does not accept much longer ones.
@@ -168,10 +177,9 @@ Tools: Python 3 with `edge-tts`, `pymupdf`, `pillow`, `numpy` and `xlsxwriter`; 
 1. Make its notes as in section 5.
 2. Copy `subjects/afm/subject.json` to `subjects/<id>/subject.json` (both in `scripts/library/`) and change: `id`, `short`, `name`, `course`, `teacher`, `color` (book cover), `order` (place on the shelf), `notes` and `parts` (where its files are), `chapters` (code and name, in order) and `lectures` (number and name).
 3. Run `python3 build_library.py`. The result is in `site/data/` beside it. It stops with an error if a clip or chapter is missing. The new book appears without changing the page.
-4. **Change the player before the second subject goes online.** Today it reads one `parts.json` and one `a/` folder, so two subjects that both have a lecture 01 would mix. Either:
-   - give each subject its own folder and add its name to the links (better), or
-   - keep numbering, so the second subject starts at lecture 19 (`NN` must stay two digits, so 99 lectures in total).
+4. Put the subject's `parts.json` and easy texts in a folder with its id (`fr/parts.json`, `fr/a/NN.json`) and its voices in `clip-player-voices/<id>/a/`. Its links carry `sub=<id>`. AFM is the only subject without a folder.
 5. The checking and building scripts contain AFM's chapter codes and lecture names (`CH`, `NAME`). Change those too.
+6. Add the subject's study route to `build_plan.py` (order of chapters, hours, reasons) and run it. Without `plan-<id>.js` the dashboard cannot plan that subject.
 
 To ask an AI assistant for it: *"Read the README of the clip-player repo. Make the subject [name] from this playlist: [link], the same way as AFM."*
 
@@ -181,6 +189,9 @@ To ask an AI assistant for it: *"Read the README of the clip-player repo. Make t
 |---|---|---|
 | Player look or behaviour | `index.html` | `index.html` |
 | Library look | `library/index.html` | `library/index.html` |
+| Dashboard | `library/dash.js`, `library/dash.css` | the same files |
+| How days are filled | `library/plan.js` | `library/plan.js` |
+| Order or hours of chapters | `build_plan.py` | `library/data/plan-<id>.js` |
 | A clip's start, end or title | the note, then build again | `parts.json` and `library/data/` (and rebuild the PDF and Excel) |
 | An easy text or voice | `NN.easy.jsonl`, then `voice.py` | the three `a/NN.*` files |
 
@@ -208,3 +219,23 @@ If a change goes wrong, open the file on GitHub, choose *History*, and take back
 - **This repo is public.** Do not upload the PDFs, the Excel, passwords, keys or personal details.
 - The lectures belong to their teacher and channel. This project only links to them.
 - The notes and easy texts were written by AI from the board and the subtitles. They were checked by scripts, and many answers were calculated again, but nobody has listened to every voice clip. Compare important figures with the lecture.
+
+## 9. The study dashboard
+
+`library/dash.js` opens over the library when the site is opened, and minimises to a circle in the corner. The player loads the same file, so the circle is there too. The player works without it.
+
+| Tab | What it does |
+|---|---|
+| Today | Next clip, today's list, what is left from earlier days |
+| Plan | Number of days, or a last date, gives the plan. Hours a day, days off, video speed and number of rounds can be set |
+| All clips | Play anything without a plan |
+| Timer | Homework, self practice, revision, mock test. The time is counted in Progress |
+| Reminders | Classes and study times, an evening reminder, and calendar files |
+| Progress | Done per chapter, and hours of the last seven days |
+
+The name button at the top holds the people, their settings, and saving or loading progress as a file.
+
+- **Plan.** `StudyPlan.make()` in `plan.js` puts the chapters of the route into the days. If the days are few, it leaves out repeats and extra questions first, and says what it left out. If they are many, it adds revision rounds. FR's order and hours are the teacher's own 15-day planner. AFM's order was worked out from what the lectures say each chapter needs, and its hours are an estimate.
+- **People.** Each person has an own plan, progress, timer, reminders and settings. This is not a login: everything is in the browser's `localStorage` (`dash` for the list, `dash-<id>` for each person), and anyone using that browser can open it. Another device needs the saved file.
+- **Notifications** come only while a page of the site is open, also in the background. A page that is closed cannot remind anyone without a server. The calendar file (`.ics`) covers that: the phone's or computer's own calendar gives the reminder.
+- A clip counts as done when it has played to its end, or when it is ticked.

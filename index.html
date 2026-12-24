@@ -60,15 +60,17 @@ ol{padding-left:22px}li{margin:6px 0}li button{min-height:36px;padding:5px 10px;
 // Link: ?v=<video>&s=<start>&e=<end>&n=<title>
 //   &k=<key>   easy explanation for this clip;  &x=1 opens it (with voice) before the clip
 //   &c=<at>,<video>,<start>,<end>,<key>,<title>|...   concepts a question needs, and when
+//   &pl=1  opened from the study plan: Next is the next clip of the plan;  &pl=f  from the dashboard without a plan;  &at=<second>  go on from here
 // Keys: 06-C05 (concept) or 06-Q05.2.1 (reason at a step). a/06.json holds texts and voice times, a/06.hi.m4a and a/06.en.m4a the voices.
 const $=i=>document.getElementById(i);let h=new URLSearchParams(location.hash.length>1?location.hash.slice(1):location.search);
 // &sub=<subject>: that subject's parts.json and a/ folder sit in a folder of the same name. AFM links have none.
 const SUB=/^[a-z]{2,8}$/.test(h.get('sub')||'')?h.get('sub'):'',DIR=SUB?SUB+'/':'';
+const PL=/^[1f]$/.test(h.get('pl')||'')?h.get('pl'):'';
 const ID=/^[\w-]{11}$/,KEY=/^\d\d-(C\d+|Q\d+\.\d+\.\d+)$/,mute=h.get('m')==='1';
 const store={get:(k,d)=>{try{return localStorage.getItem(k)||d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 let clip,cs,fresh=true,loadAt=0;   // fresh: the video has reached this clip (false for a moment after Next or Previous)
 function read(){clip={v:h.get('v')||'',s:+h.get('s')||0,e:+h.get('e')||0,n:h.get('n')||'Clip',k:KEY.test(h.get('k')||'')?h.get('k'):''};
-cs=(h.get('c')||'').split('|').filter(Boolean).map(x=>{const a=x.split(',');return{at:+a[0],v:a[1],s:+a[2],e:+a[3],k:KEY.test(a[4])?a[4]:'',n:a.slice(5).join(','),done:false}}).filter(c=>ID.test(c.v)&&c.e>c.s).sort((a,b)=>a.at-b.at);$('ti').textContent=clip.n;document.title=clip.n}
+cs=(h.get('c')||'').split('|').filter(Boolean).map(x=>{const a=x.split(',');return{at:+a[0],v:a[1],s:+a[2],e:+a[3],k:KEY.test(a[4])?a[4]:'',n:a.slice(5).join(','),done:false}}).filter(c=>ID.test(c.v)&&c.e>c.s).sort((a,b)=>a.at-b.at);clip.at=+h.get('at')>clip.s&&+h.get('at')<clip.e-5?+h.get('at'):clip.s;$('ti').textContent=clip.n;document.title=clip.n}
 read();
 const f=t=>[t/3600|0,(t/60|0)%60,t%60|0].map((x,i)=>i?String(x).padStart(2,'0'):x).join(':');
 let Q,C,cReady=false,cur=null,ended=false,timer=null,waitEasy=false;   // cur: concept being shown inside a question
@@ -151,21 +153,24 @@ $('vhi').onclick=()=>{store.set('voice','hi');keepEx();speak('hi')};$('ven').onc
 $('easy').onclick=()=>{if(!Q||!Q.pauseVideo)return;Q.pauseVideo();stopClose();$('end').hidden=true;explain(clip.k,'▶ Back to the clip',()=>{if(ended)again();else Q.playVideo()},false,true)};
 
 // ---- next / previous part of the lecture: parts.json lists every clip in the order of the PDFs
-let all=null;
+let all=null,onward=null,steered=null;   // onward: the clip that follows. steered: {id, next, prev} from library/dash.js, for a clip opened from the plan
+window.clipSteer=o=>{steered=o;if(all)parts()};window.clipPlaying=()=>$('pp').dataset.on==='true'&&!cur;window.clipTime=()=>!cur&&!ex&&fresh&&Q&&Q.getCurrentTime?Q.getCurrentTime():null;
 async function parts(){
  if(!all){let L;try{const r=await fetch(DIR+'parts.json');if(!r.ok)return;L=await r.json()}catch{return}
   all=L.flatMap(l=>l.p.map(([id,s,e,n,c])=>({id,s,e,n,c,v:l.v,l:l.l,ln:l.n})))}
  const A=all,q=!!cs.length||!clip.k,same=A.map((x,i)=>i).filter(i=>A[i].v===clip.v&&A[i].s===clip.s&&A[i].e===clip.e),i=same.find(i=>A[i].id.includes('-Q')===q)??same[0];
  const set=(b,x,w)=>{const o=$(b);o.hidden=!x;if(!x)return;const t=document.createElement('small'),m=document.createElement('span');t.textContent=x.l!==A[i].l?w[1]+': '+x.ln:w[0];m.textContent=x.n;o.replaceChildren(t,m);o.onclick=()=>go(x)};
  const icon=(b,x,w)=>{const o=$(b);o.disabled=!x;o.title=x?w+': '+x.n:'';o.onclick=()=>go(x)};
- const P=i===undefined?null:A[i-1],N=i===undefined?null:A[i+1];
- set('pv',P,['◀ Previous part','◀ Previous lecture']);set('nx',N,['Next part ▶','Next lecture ▶']);set('nx2',N,['Next part ▶','Next lecture ▶']);icon('pb',P,'Previous');icon('nb',N,'Next');
+ const id=i===undefined?'':A[i].id,by=x=>A.find(a=>a.id===x)||null,G=PL&&id&&steered&&steered.id===id?steered:null;
+ const P=G?by(G.prev):id?A[i-1]:null,N=G?by(G.next):id?A[i+1]:null,wp=G?['◀ Before this in your plan','◀ Before this in your plan']:['◀ Previous part','◀ Previous lecture'],wn=G?['Next in your plan ▶','Next in your plan ▶']:['Next part ▶','Next lecture ▶'];onward=N;
+ set('pv',P,wp);set('nx',N,wn);set('nx2',N,wn);icon('pb',P,'Previous');icon('nb',N,'Next');
  $('nav').hidden=i===undefined;
+ if(id&&window.clipNow?.id!==id){window.clipNow={sub:SUB||'afm',id,pl:PL};dispatchEvent(new Event('clipnow'))}
 }
 // The next clip is loaded into the same page, because a browser leaves full screen when the page changes.
 // replaceState, not a new history entry: the tab can then still close itself at the end
 function go(x){
- const u=new URLSearchParams({v:x.v,s:x.s,e:x.e,n:x.n});if(SUB)u.set('sub',SUB);if(x.id.includes('-C'))u.set('k',x.id);if(x.c)u.set('c',x.c);if(mute)u.set('m','1');const url=location.pathname+'?'+u;
+ const u=new URLSearchParams({v:x.v,s:x.s,e:x.e,n:x.n});if(SUB)u.set('sub',SUB);if(PL)u.set('pl',PL);if(x.id.includes('-C'))u.set('k',x.id);if(x.c)u.set('c',x.c);if(mute)u.set('m','1');const url=location.pathname+'?'+u;
  stopClose();if(!Q||!Q.loadVideoById)return location.replace(url);
  const same=x.v===clip.v;hideConcept();history.replaceState(null,'',url);h=u;read();ended=waitEasy=false;$('end').hidden=true;$('msg').textContent='';fresh=false;loadAt=Date.now();keyP=null;
  if(same){Q.seekTo(clip.s,true);Q.playVideo()}else{own.delete(Q);Q.loadVideoById({videoId:clip.v,startSeconds:clip.s})}
@@ -186,7 +191,7 @@ else{
 }
 const vars=(s,a)=>({start:s,autoplay:a,rel:0,playsinline:1,controls:0,disablekb:1,iv_load_policy:3,fs:0,cc_load_policy:0,mute:mute?1:0});
 window.onYouTubeIframeAPIReady=()=>{
- setTimeout(fit);Q=new YT.Player('q',{videoId:clip.v,playerVars:vars(clip.s,waitEasy?0:1),events:{onReady:()=>{fit();setInterval(tick,200);if(waitEasy)return;Q.playVideo();ask()},onPlaybackRateChange:rated,onStateChange:e=>{if(e.data===1){$('tap').hidden=true;setRate(Q);own.add(Q);waitEasy=false;if(ex&&!cur){ex.next=null;leave();if(ended)again()}}},onError:e=>$('msg').textContent='YouTube could not play this clip (code '+e.data+'). Use Open on YouTube.'}});
+ setTimeout(fit);Q=new YT.Player('q',{videoId:clip.v,playerVars:vars(clip.at,waitEasy?0:1),events:{onReady:()=>{fit();setInterval(tick,200);if(waitEasy)return;Q.playVideo();ask()},onPlaybackRateChange:rated,onStateChange:e=>{if(e.data===1){$('tap').hidden=true;setRate(Q);own.add(Q);waitEasy=false;if(ex&&!cur){ex.next=null;leave();if(ended)again()}}},onError:e=>$('msg').textContent='YouTube could not play this clip (code '+e.data+'). Use Open on YouTube.'}});
 };
 function show(c){if(!Q||!Q.pauseVideo)return;if(ex){ex.next=null;leave()}cur=c;c.done=true;ended=false;stopClose();$('end').hidden=$('tap').hidden=true;Q.pauseVideo();if(cReady)C.pauseVideo();$('cl').hidden=true;$('tag').hidden=$('back').hidden=false;$('tag').textContent='Concept needed here: '+c.n;$('why').hidden=!c.k;play(c);
  setTimeout(()=>{if(cur===c&&!ex&&!(cReady&&[1,2,3].includes(C.getPlayerState())))$('tap').hidden=false},3500)}
@@ -229,8 +234,11 @@ function tick(){
  if(!fresh){const w=Date.now()-loadAt;if(w>500&&[1,2].includes(st)&&Q.getVideoData()?.video_id===clip.v&&t>=clip.s-3&&t<clip.e)fresh=true;else{if(w>8000&&st===1){loadAt=Date.now();Q.seekTo(clip.s,true)}return}}
  hold(Q,t,clip.s);if(t<clip.s-3)return;if(t>=clip.e||st===0)return fin();
  if($('auto').checked&&st===1)for(const c of cs)if(!c.done&&t>=c.at&&t<c.at+20)return show(c)}
-function fin(){ended=true;Q.pauseVideo();$('end').hidden=false;closeIn($('nx2').hidden?5:10,n=>$('em').textContent=`Clip finished. Closing this tab in ${n}`,()=>$('em').textContent='Clip finished. You can close this tab.')}
+function fin(){ended=true;Q.pauseVideo();$('end').hidden=false;dispatchEvent(new Event('clipend'));$('keep').textContent=PL?'Stay here':'Keep this tab open';
+ if(PL){if(!onward||window.clipAuto===false){$('em').textContent='Clip finished';return}
+  stopClose();let n=8;const say=()=>$('em').textContent=`Clip finished. The next one starts in ${n}`;say();timer=setInterval(()=>{if(--n>0)return say();stopClose();go(onward)},1000);return}
+ closeIn($('nx2').hidden?5:10,n=>$('em').textContent=`Clip finished. Closing this tab in ${n}`,()=>$('em').textContent='Clip finished. You can close this tab.')}
 function again(){stopClose();hideConcept();ended=false;cs.forEach(c=>c.done=false);$('end').hidden=true;Q.seekTo(clip.s,true);Q.playVideo()}
 $('again').onclick=$('re').onclick=()=>Q&&Q.seekTo&&again();$('keep').onclick=()=>{stopClose();$('em').textContent='Clip finished'};$('back').onclick=back;$('go').onclick=()=>{$('tap').hidden=true;cur&&cReady?C.playVideo():Q.playVideo()};
 }
-</script></body></html>
+</script><script src="library/dash.js" async></script></body></html>
