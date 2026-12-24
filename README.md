@@ -40,6 +40,9 @@ If something is wrong in a note, correct the note and build again. Do not correc
 | `library/dash.js`, `library/dash.css` | The study dashboard, on the library and on the player (section 9) | written by hand |
 | `library/plan.js` | Makes a day plan from a number of days | written by hand |
 | `library/data/plan-<subject>.js` | The study route of a subject: chapters in order, hours, reasons | `build_plan.py` |
+| `library/data/papers.js`, `library/papers/` | List and files of chapter tests, RTPs and MTPs (section 10) | `papers.mjs` |
+| `library/data/words-<subject>.js`, `words-<subject>-hi.js` | Words said in the lectures and their moments (section 11) | `build_words.py` |
+| `library/sync.js`, `library/data/sync.js` | Study codes: locking and merging, and the address of the online store (section 12) | written by hand |
 | `library/sw.js`, `library/icon.png` | Needed to show notifications | written by hand |
 | `fr/` | `parts.json` and easy texts of FR (AFM's are in the main folder) | `parts.py`, `voice.py` |
 | `library/anek-*.woff2` | The font (Anek Latin, open licence, from Google Fonts) | downloaded |
@@ -47,7 +50,7 @@ If something is wrong in a note, correct the note and build again. Do not correc
 
 The notes, PDFs, Excel and subtitles are not in this repo. They are on the owner's PC.
 
-There is no server, database or build service. GitHub Pages serves the files as they are.
+GitHub Pages serves the files as they are. The only server is the small store for study codes (section 12); everything else works without it.
 
 ## 3. The clip player
 
@@ -229,6 +232,7 @@ If a change goes wrong, open the file on GitHub, choose *History*, and take back
 | Today | Next clip, today's list, what is left from earlier days |
 | Plan | Number of days, or a last date, gives the plan. Hours a day, days off, video speed and number of rounds can be set |
 | All clips | Play anything without a plan |
+| Tests | A timed test for every chapter, and places for RTPs and MTPs. Marks are kept |
 | Timer | Homework, self practice, revision, mock test. The time is counted in Progress |
 | Reminders | Classes and study times, an evening reminder, and calendar files |
 | Progress | Done per chapter, and hours of the last seven days |
@@ -239,3 +243,50 @@ The name button at the top holds the people, their settings, and saving or loadi
 - **People.** Each person has an own plan, progress, timer, reminders and settings. This is not a login: everything is in the browser's `localStorage` (`dash` for the list, `dash-<id>` for each person), and anyone using that browser can open it. Another device needs the saved file.
 - **Notifications** come only while a page of the site is open, also in the background. A page that is closed cannot remind anyone without a server. The calendar file (`.ics`) covers that: the phone's or computer's own calendar gives the reminder.
 - A clip counts as done when it has played to its end, or when it is ticked.
+
+## 10. Chapter tests, RTPs and MTPs
+
+The places are ready; the files are added later. A place works without a file too: timer, marks and plan are the same.
+
+- **Chapter tests.** The plan puts one after every chapter. Each chapter has its own time: 1.8 minutes a mark, as in the exam, with 10 to 50 marks by the size of the chapter. The time can be changed on the test page. In the player, the next clip does not start by itself when a chapter's test is due.
+- **RTPs and MTPs.** New scheme only, May 2024 and later. RTPs come after the first study, mock tests at the end of a revision. If the paper of a day has no file, the page offers another one that is ready.
+- **Marks.** Under 50% in a chapter test: the chapter gets one and a half times the revision time when the plan is made again.
+
+### How to bring files live
+
+1. Put the PDFs in a folder. Names: `AFM RTP Nov 2026.pdf`, `FR MTP 2 May 2026 Answers.pdf`, `FR Test Ind AS 16.pdf`, `AFM Test Forex 60 min 30 marks.pdf`.
+2. `node papers.mjs "<folder>" --dry` shows what it understood. Without `--dry` it uploads the files, then the list, and waits until the site shows them. On the owner's PC, "Bring papers live" in the "Papers to add" folder does both steps.
+3. `links.txt` in the folder uses an address in place of a file: `AFM RTP Nov 2026 = https://...`. `chapters.txt` shows questions of a paper in the test of a chapter: `AFM RTP Nov 2026 | Forex = Q3, Q7`.
+
+Files are public once they are live. RTPs and MTPs belong to ICAI; a link to its page is the alternative to a copy.
+A file added with the buttons on a test page stays in that browser only (IndexedDB) and is not part of a saved progress file.
+
+### Rules of the plan engine (`plan.js`)
+
+- Every open concept clip and every open chapter test is always in the plan. What is left out is named.
+- When days are few: fewer papers, then chapter tests at half length, then lectures without the question clips.
+- A test or paper is never split. On short days it gets a day of its own.
+- A finished plan is stored with the person (`plan.<subject>.snap`), so new files or code never move the days of a running plan.
+- A plan that is made again keeps its number of rounds, and the time is shared by the work left in each round, so revision never disappears.
+- Once a day, work left from earlier days is shared over the days that remain, with Undo. The teacher's 15-day planner is not touched.
+- Storage: every field is checked when it is read, and yesterday's copy (`dash-<id>-bak`) is used if a record is damaged.
+
+## 11. Search for a word said in the lectures
+
+The search box of a subject shows two lists: videos in which the word is said, with every moment, and clips with the word in their name.
+
+- `python3 build_words.py` reads the subtitles (`hi.json`, `en.json`, kept on the owner's PC) and writes the word files. They hold word and time only. The transcripts are not in this repo.
+- YouTube's English text stops after about 3 hours and is missing in the FR marathons. The script learns which Hindi spelling belongs to an English word (it sounds alike and is said at the same moments) and adds the moments that only the Hindi text has. `-v beta,lease` prints what it learned for these words. `HAND` lists spellings it cannot learn, `SAME` corrects YouTube's wrong English spellings, `SIDE` separates end/and and buy/by.
+- A word also finds its longer forms (hedge, hedged). Several words must be said within 20 seconds of each other. Words in Hindi letters search the Hindi text.
+- The subtitles are made by YouTube, so some words are misheard and will be missing or wrong.
+- Run it again after adding a subject; add the subject's folder to `S` at the top.
+
+## 12. Study codes: the same progress on every device
+
+Every person gets a code of 12 letters and numbers (People page). Typed on another device, it opens the same plan and progress, and changes go both ways.
+
+- **What is stored.** One parcel per code, locked in the browser (AES-GCM) with a key made from the code. The store gets an id made from the code, never the code, so its owner cannot read anything. Files added with the buttons on a test page and a running timer stay on their device.
+- **Who can open it.** Anyone who has the code. "Make a new code" ends the old one. "Remove the online copy" deletes the parcel. A lost code cannot be found again without a device that still shows it.
+- **Merging** (`sync.js`). The browser remembers what both sides last agreed on, so ticks from both devices are kept, a removed tick stays removed and study time adds up. If both made a new plan, the newer one is used; a plan the student made always beats one remade by the daily catch-up.
+- **Without the internet** everything goes on in the browser and is sent later.
+- **The store** is `scripts/library/sync-worker/worker.js`: a Cloudflare Worker with one Durable Object per code. It answers only this site, limits requests and new parcels per address, and deletes a parcel after 400 days without a change. Its address is in `library/data/sync.js`; an empty address switches codes off. `local.mjs` runs the same store on a PC for tests.
