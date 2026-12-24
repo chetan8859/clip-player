@@ -61,7 +61,7 @@ const load=id=>wait[id]??=new Promise((ok,no)=>{const s=document.createElement('
 const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e};
 const link=(c,h,...k)=>{const a=el('a',c,...k);a.href=h;return a};
 const num=(n,w)=>n+' '+w+(n===1?'':'s'),len=s=>s<60?s+' sec':Math.round(s/60)+' min';
-const url=(d,x,easy)=>{const u=new URLSearchParams({v:d.v[x[1]],s:x[2],e:x[3],n:x[4].slice(0,90)}),con=x[0].includes('-C');if(con)u.set('k',x[0]);if(easy)u.set('x','1');if(x[5])u.set('c',x[5]);return d.player+'?'+u};
+const url=(d,x,easy)=>{const u=new URLSearchParams({v:d.v[x[1]],s:x[2],e:x[3],n:x[4].slice(0,90)}),con=x[0].includes('-C');if(con)u.set('k',x[0]);if(easy)u.set('x','1');if(x[5])u.set('c',x[5]);if(d.id!=='afm')u.set('sub',d.id);return d.player+'?'+u};
 const out=(c,h,t)=>{const a=link(c,h,t);a.target='_blank';a.rel='noopener';return a};
 function clip(d,x,where){const q=x[0].includes('-Q'),li=el('li',q?'q':'',out('play',url(d,x),x[4]),el('span','info',[q?'Question':'Concept',len(x[3]-x[2]),where].filter(Boolean).join(', ')));
  if(!q){const e=out('easy',url(d,x,true),'Easy');e.append(el('span','short',' version'));e.setAttribute('aria-label','Easy version: '+x[4]);li.append(e)}return li}
