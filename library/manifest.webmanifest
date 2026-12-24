@@ -1,0 +1,17 @@
+{
+  "id": "/clip-player/library/",
+  "name": "Study library",
+  "short_name": "Study",
+  "description": "Lecture clips, study plan, chapter tests and timer for CA Final",
+  "start_url": "./",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#f1f6f0",
+  "theme_color": "#12305c",
+  "lang": "en",
+  "icons": [
+    { "src": "icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
