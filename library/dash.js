@@ -13,7 +13,7 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],COL=['#12305c','#9c1f2e','#
 
 // ---- store
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('This browser could not save','Its storage is full or blocked, so progress may be lost.')}};
-const blank=()=>({sub:'afm',done:{},skip:{},star:{},note:{},plan:{},act:{},log:{},pos:null,last:{},t:null,rem:[],fired:{},res:{},tmin:{},undo:{},adapted:{},frac:{},own:{},seen:{},later:{},prog:0,snz:0,opt:{auto:true,adapt:true,nudge:'21:00',nudgeOn:false,from:'09:00',to:'21:30',push:false},prefs:{}});
+const blank=()=>({sub:'afm',done:{},skip:{},star:{},note:{},plan:{},act:{},log:{},pos:null,last:{},t:null,rem:[],fired:{},res:{},tmin:{},undo:{},adapted:{},frac:{},own:{},seen:{},later:{},vpos:{},vlast:{},prog:0,snz:0,opt:{auto:true,adapt:true,nudge:'21:00',nudgeOn:false,from:'09:00',to:'21:30',push:false},prefs:{}});
 // a damaged record is never the end: every field is checked, and yesterday's copy (dash-<id>-bak) or the list of saved people steps in
 const fit=o=>{const b=blank();if(o&&typeof o==='object')for(const k in o){const d=b[k];if(d===undefined||d===null||(o[k]!==null&&typeof o[k]===typeof d&&Array.isArray(o[k])===Array.isArray(d)))b[k]=o[k]}b.opt={...blank().opt,...b.opt};if(typeof b.sub!=='string'||!/^[a-z]{2,8}$/.test(b.sub))b.sub='afm';return b};
 const people0=()=>{const s=get('dash',null);if(s&&Array.isArray(s.users)&&s.users.every(u=>u&&u.id&&typeof u.n==='string'&&u.n))return s;const a=[];try{for(let i=0;i<localStorage.length;i++){const m=/^dash-([a-z0-9]+)$/.exec(localStorage.key(i));if(m)a.push({id:m[1],n:'Student '+(a.length+1),c:COL[a.length%COL.length]})}}catch{}return{users:a,cur:a[0]?.id||''}};
@@ -80,13 +80,17 @@ let SUBS=typeof SUBJECTS!=='undefined'?SUBJECTS:null;
 async function need(sub){
  if(!window.StudyPlan)await script('plan.js');if(!SUBS){await script('data/subjects.js');SUBS=SUBJECTS}
  if(INFO[sub]&&ROUTE[sub])return;chain('addSubject',d=>{DATA[d.id]=d});window.addPlan=d=>{ROUTE[d.id]=d};
- await Promise.all([script('data/'+sub+'.js'),script('data/plan-'+sub+'.js'),script('data/papers.js').then(()=>{const p=window.PAPERS;if(p&&Array.isArray(p.sessions)&&p.files)PAP=p}).catch(()=>{}),mineLoad()]);const d=DATA[sub],I={};
+ await Promise.all([script('data/'+sub+'.js'),script('data/plan-'+sub+'.js'),script('data/lectures.js').catch(()=>{}),script('data/papers.js').then(()=>{const p=window.PAPERS;if(p&&Array.isArray(p.sessions)&&p.files)PAP=p}).catch(()=>{}),mineLoad()]);const d=DATA[sub],I={};
  for(const c of d.ch)for(const[a,l]of[[c.t,0],[c.m,1]])for(const[t,xs]of a)for(const x of xs)I[x[0]]={id:x[0],v:d.v[x[1]],s:x[2],e:x[3],d:x[3]-x[2],q:x[0].includes('-Q'),n:x[4],c:x[5]||'',t:l?x[6]||t:t,ch:c.n};
  INFO[sub]=I;const W=UNIT[sub]={};for(const u of ROUTE[sub].units)for(const i of u.c)W[i]=u.id;for(const x of ROUTE[sub].extra)for(const g of x.x)for(const i of g)W[i]='x'+x.ch}
 const sname=s=>SUBS.find(x=>x.id===s),playerURL=()=>location.protocol==='file:'?DATA[cur()].player:new URL('../',BASE).href;
 const cur=()=>U.sub;
 function link(sub,i,o={}){const x=INFO[sub][i],p=new URLSearchParams({v:x.v,s:x.s,e:x.e,n:x.n.slice(0,90)});if(!x.q)p.set('k',i);if(o.easy)p.set('x','1');if(x.c)p.set('c',x.c);if(sub!=='afm')p.set('sub',sub);p.set('pl',o.free?'f':'1');
  const P=U.pos;if(P&&P.sub===sub&&P.id===i&&P.at>x.s+15&&P.at<x.e-20)p.set('at',Math.round(P.at));if(MUTE)p.set('m','1');return playerURL()+'?'+p}
+// full lectures. Where a full lecture was stopped is kept for each video; the clips inside it are ticked by what is really watched
+const LEC=sub=>window.LECTURES?.[sub]||[],vAt=(sub,v)=>{const l=LEC(sub).find(x=>x[0]===v),t=(U.vpos[sub]||{})[v]||0;return l&&t>15&&t<l[2]-20?Math.round(t):0},inside=(sub,v)=>Object.keys(INFO[sub]).filter(i=>INFO[sub][i].v===v);
+window.fullAt=v=>clip?vAt(clip.sub,v):0;
+function fullLink(sub,[v,n,e],from){const p=new URLSearchParams({v,s:0,e,n,fl:1,pl:'f'}),t=from?0:vAt(sub,v);if(sub!=='afm')p.set('sub',sub);if(t)p.set('at',t);if(MUTE)p.set('m','1');return playerURL()+'?'+p}
 const D=sub=>U.done[sub]||{},isDone=(sub,i)=>!!D(sub)[i];
 const mark=(sub,ids,on)=>save(u=>{const d=u.done[sub]??={};for(const i of[].concat(ids)){if(on){d[i]=now();if(u.skip[sub])delete u.skip[sub][i];if(u.seen[sub])delete u.seen[sub][i];if(u.pos&&u.pos.sub===sub&&u.pos.id===i)u.pos=null}else delete d[i]}});
 
@@ -167,23 +171,29 @@ const openTask=(sub,t)=>openTest(sub,t.k[0]==='T'?'test-'+t.k.slice(2):t.k.slice
 
 // ---- link with the player: it says which clip is on (clipnow), when it ends (clipend); we say what comes next (clipSteer)
 let clip=null;
-const nowOn=async()=>{const c=window.clipNow;if(!c)return;clip=c;try{await need(c.sub)}catch{return}window.clipSeen=null;save(u=>{const p=u.pos,x=INFO[c.sub][c.id];if(x&&p&&p.id===c.id&&p.sub===c.sub&&u.seen[c.sub]?.[c.id]===undefined)(u.seen[c.sub]??={})[c.id]=parts_(x,x.s,p.at);u.last[c.sub]=c.id;u.sub=c.sub;if(u.pos&&(u.pos.id!==c.id||u.pos.sub!==c.sub))u.pos=null});steer();render()};
+const nowOn=async()=>{const c=window.clipNow;if(!c)return;clip=c;try{await need(c.sub)}catch{return}window.clipSeen=null;if(c.full){keepSeen();prev=null;save(u=>{u.sub=c.sub;u.vlast[c.sub]=c.full});window.clipAuto=U.opt.auto!==false;render();return}save(u=>{const p=u.pos,x=INFO[c.sub][c.id];if(x&&p&&p.id===c.id&&p.sub===c.sub&&u.seen[c.sub]?.[c.id]===undefined)(u.seen[c.sub]??={})[c.id]=parts_(x,x.s,p.at);u.last[c.sub]=c.id;u.sub=c.sub;if(u.pos&&(u.pos.id!==c.id||u.pos.sub!==c.sub))u.pos=null});steer();render()};
 function steer(){if(!clip||!window.clipSteer)return;const on=clip.pl==='1'&&plan(clip.sub);window.clipAuto=U.opt.auto!==false&&!(on&&turn(clip.sub));if(on)window.clipSteer({id:clip.id,next:nextIn(clip.sub,clip.id),prev:nextIn(clip.sub,clip.id,true),lock:strict(clip.sub)&&!isDone(clip.sub,clip.id)})}
 // ---- what was really watched: a clip has 20 parts, kept as bits; a part counts when it was played, not when it was jumped over. 17 parts (85 %) finish the clip.
 const PARTS=20,ENOUGH=17,bits=m=>{let n=0;for(;m;m>>>=1)n+=m&1;return n},parts_=(x,a,b)=>{const g=t=>Math.max(0,Math.min(PARTS-1,Math.floor((t-x.s)/(x.e-x.s)*PARTS)));let m=0;for(let i=g(a);i<=g(b);i++)m|=1<<i;return m};
 let sess={sub:'',id:'',m:0},prev=null;const seenOf=(sub,i)=>((U.seen[sub]||{})[i]||0)|(sess.sub===sub&&sess.id===i?sess.m:0),keepSeen=()=>{if(sess.m&&S.cur&&!isDone(sess.sub,sess.id)&&strict(sess.sub)&&seenOf(sess.sub,sess.id)!==((U.seen[sess.sub]||{})[sess.id]||0)){const m=seenOf(sess.sub,sess.id);save(u=>{const o=u.seen[sess.sub]??={};o[sess.id]=(o[sess.id]||0)|m})}};
-function look(end){if(!clip||!S.cur||!window.clipTime)return;if(sess.id!==clip.id||sess.sub!==clip.sub){sess={sub:clip.sub,id:clip.id,m:0};prev=null}const x=INFO[clip.sub]?.[clip.id],n=Date.now(),t=end&&x?x.e:window.clipTime();if(!x||t==null||!end&&!window.clipPlaying?.()){prev=null;return}
+// a full lecture: every clip it passes through gets its watched parts, with a plan or without one
+let fm={};const keepFull=()=>{if(!S.cur||!Object.keys(fm).length)return;const m=fm;fm={};save(u=>{for(const k in m){const[s,i]=k.split('|');if(u.done[s]?.[i])continue;const o=u.seen[s]??={};o[i]=(o[i]||0)|m[k]}})};
+function lookFull(end){const{sub,full:v}=clip,n=Date.now(),t=window.clipTime();if(!INFO[sub]||t==null||!end&&!window.clipPlaying?.()){prev=null;return}
+ if(prev){const a=prev.t,d=t-a;if(d>0&&d<=(n-prev.n)/1000*2.2+1){const ok=[];for(const i of inside(sub,v)){const x=INFO[sub][i];if(x.s>=t||x.e<=a||isDone(sub,i))continue;const k=sub+'|'+i;fm[k]=(fm[k]||0)|parts_(x,Math.max(a,x.s),Math.min(t,x.e-.01));if(bits(fm[k]|((U.seen[sub]||{})[i]||0))>=ENOUGH){delete fm[k];ok.push(i)}}
+  if(ok.length){const w=()=>{const q=where(sub);return!!q?.isToday&&q.day.parts.some(p=>p.clips.some(i=>!isDone(sub,i)))},was=w();mark(sub,ok,true);render();const q=turn(sub);if(was&&!w()&&q)toast('Your classes for today are finished','Next is your self study.',[['Start now',()=>{window.clipPause?.();askTurn(sub,q)}]])}}}
+ prev=end?null:{t,n}}
+function look(end){if(!clip||!S.cur||!window.clipTime)return;if(clip.full)return lookFull(end);if(sess.id!==clip.id||sess.sub!==clip.sub){sess={sub:clip.sub,id:clip.id,m:0};prev=null}const x=INFO[clip.sub]?.[clip.id],n=Date.now(),t=end&&x?x.e:window.clipTime();if(!x||t==null||!end&&!window.clipPlaying?.()){prev=null;return}
  if(prev){const d=t-prev.t;if(d>0&&d<=(n-prev.n)/1000*2.2+1)sess.m|=parts_(x,prev.t,t)}prev=end?null:{t,n};
  if(strict(clip.sub)&&!isDone(clip.sub,clip.id)&&bits(seenOf(clip.sub,clip.id))>=ENOUGH){mark(clip.sub,clip.id,true);steer();redraw()}}
-setInterval(()=>look(),1000);addEventListener('pagehide',keepSeen);
-addEventListener('clipnow',nowOn);addEventListener('clipend',()=>{if(!clip||!S.cur)return;const{sub,id}=clip,st=strict(sub);window.clipSeen=null;look(true);
+setInterval(()=>look(),1000);addEventListener('pagehide',()=>{keepSeen();keepFull()});
+addEventListener('clipnow',nowOn);addEventListener('clipend',()=>{if(!clip||!S.cur)return;const{sub,id}=clip,st=strict(sub);window.clipSeen=null;look(true);if(clip.full){keepFull();save(u=>{(u.vpos[sub]??={})[clip.full]=0});const t=st&&turn(sub);window.clipAuto=U.opt.auto!==false&&!t;render();if(t)askTurn(sub,t);return}
  if(st&&!isDone(sub,id)){keepSeen();const m=seenOf(sub,id),x=INFO[sub][id];let i=0;while(m>>>i&1)i++;window.clipAuto=false;window.clipSeen={pct:bits(m)*100/PARTS,at:x.s+i*(x.e-x.s)/PARTS};redraw();return}
  // a returning question is done when its clip was watched again in one go
  const q=!st||bits(sess.m)>=ENOUGH?(where(sub)?.day?.parts||[]).flatMap(p=>p.tasks).filter(t=>t.k==='Q'&&t.q===id&&!isDone(sub,t.id)).slice(0,clip.pl==='1'?0:1).map(t=>t.id):[];mark(sub,[...(st?[]:[id]),...q],true);steer();redraw();if(!clip.pl||!st)return;
  const t=turn(sub);if(t)return askTurn(sub,t);const n=clip.pl!=='1'&&where(sub)?.isToday&&nextIn(sub);if(n)toast('Go on with your plan',INFO[sub][n].n,[['Play next',()=>{location.href=link(sub,n)}]]);dayDone(sub)});
 let doneSaid='';function dayDone(sub){const w=where(sub);if(w&&w.isToday&&ids(w.day).every(i=>isDone(sub,i))&&doneSaid!==sub+w.day.date){doneSaid=sub+w.day.date;ringUp(true);toast('Today is finished',`All of ${sname(sub).short} day ${w.day.n} is done.`)}}
 function count(kind,sec,sub,unit){save(u=>{if(kind==='v'){u.prog=now();u.snz=0}const d=u.log[today()]??={v:0,p:0};d[kind]+=sec;if(unit){const a=(u.act[sub]??={})[unit]??={v:0,p:0};a[kind]+=sec}})}
-let beat=0;setInterval(()=>{if(!clip||!S.cur||!window.clipTime)return;const t=window.clipTime(),on=window.clipPlaying?.();if(!on)return;beat+=5;if(beat<15)return;const sec=beat;beat=0;keepSeen();count('v',sec,clip.sub,UNIT[clip.sub]?.[clip.id]);
+let beat=0;setInterval(()=>{if(!clip||!S.cur||!window.clipTime)return;const t=window.clipTime(),on=window.clipPlaying?.();if(!on)return;beat+=5;if(beat<15)return;const sec=beat;beat=0;if(clip.full){keepFull();const I=INFO[clip.sub],i=I&&t!=null&&inside(clip.sub,clip.full).find(i=>I[i].s<=t&&t<I[i].e);count('v',sec,clip.sub,i&&UNIT[clip.sub][i]);if(t!=null)save(u=>{(u.vpos[clip.sub]??={})[clip.full]=Math.round(t)});paintDot();return}keepSeen();count('v',sec,clip.sub,UNIT[clip.sub]?.[clip.id]);
  const x=INFO[clip.sub]?.[clip.id];if(t!=null&&x)save(u=>{u.pos={sub:clip.sub,id:clip.id,at:t}});paintDot()},5000);
 
 // ---- timer for own writing, homework, mock tests. The end time is stored, so it goes on when the page changes or closes
@@ -228,7 +238,7 @@ function step(sub=cur()){if(!INFO[sub])return null;
  if(clip&&clip.pl&&clip.sub===sub&&!isDone(sub,clip.id)&&INFO[sub][clip.id])return{n:INFO[sub][clip.id].n,s:'The clip that is open now.',b:'▶ Go on',go:()=>{if(!panel.hidden)mini();window.clipPlay?.()}};
  const t=turn(sub);if(t){const a=about(sub,t);return{...a,go:()=>begin(sub,t)}}
  if(where(sub)?.isToday&&!openDay(sub,today())){const o=SUBS.find(x=>x.id!==sub&&openDay(x.id,today()));if(o)return{n:o.name,s:'Today’s part of this subject is still open.',b:'Open it',go:()=>{save(u=>{u.sub=o.id});open_('today');start()}}}
- const n=nextIn(sub,clip?.sub===sub?clip.id:null),x=n&&INFO[sub][n];return x?{n:x.n,s:`${x.ch}, ${Math.max(1,Math.round(x.d/60))} min`,b:'▶ Start studying',go:()=>{location.href=link(sub,n)}}:null}
+ const n=nextIn(sub,clip?.sub===sub&&clip.id||null),x=n&&INFO[sub][n];return x?{n:x.n,s:`${x.ch}, ${Math.max(1,Math.round(x.d/60))} min`,b:'▶ Start studying',go:()=>{location.href=link(sub,n)}}:null}
 const lastStudy=()=>{const t=T(),n=Date.now();return Math.max(U.prog*1000,window.clipPlaying?.()?n:0,t&&tRun(t)?t.up?Math.min(n,t.from+108e5):t.end:0)};
 function ringList(from){const td=today(),d14=Array.from({length:15},(_,i)=>StudyPlan.plus(td,i-1)),R=U.rem.filter(r=>r.on&&r.days.length);return StudyAlarm.list({now:from,days:d14.filter(d=>Object.keys(U.plan).some(s=>openDay(s,d))),allDays:d14,from:U.opt.from,to:U.opt.to,calls:R.filter(r=>r.kind!=='class'),classes:R.filter(r=>r.kind==='class'),last:lastStudy(),snz:U.snz,seed:user()?.p||S.cur})}
 function callNow(ring){const x=step();if(!x)return;const td=where(),k=td?.isToday?ids(td.day).filter(i=>!isDone(cur(),i)).length:0;sheet_({ring,k:'Study call',h:user().n+', it is time to study',n:x.n,s:[x.s.replace(/\.$/,''),k?`${num(k,'thing')} left today`:''].filter(Boolean).join('. ')+'.',acts:[[x.b,'g',x.go],snoozes()?['Call me in 10 minutes','',snooze]:null]})}
@@ -377,6 +387,11 @@ plan(){const sub=cur(),w=where();if(!w||SCREEN.edit)return SCREEN.setup(!!w);con
   e.ontoggle=()=>{if(e.open&&e.children.length<2)e.append(page(sub,d));open1[sub+d.date]=e.open};if(open1[sub+d.date])e.open=true;o.push(e)}
  return o.filter(Boolean)},
 
+full(){const sub=cur(),L=LEC(sub),o=[$('h1','','Full videos')];if(!L.length)return[...o,$('p','','The list did not load. Check the internet connection and open this page again.')];
+ const l=L.find(x=>x[0]===U.vlast[sub])||null,p=l&&vAt(sub,l[0]),nx=l&&!p?L[L.indexOf(l)+1]||null:null,go=p?l:nx||l||L[0],all=L.reduce((a,x)=>a+x[2],0);
+ o.push($('p','soft',`All ${L.length} lectures of the ${sname(sub).short} playlist, ${hm(all/3600)}. The next one follows by itself. What you watch here also counts in your progress and in your plan.`),$('div','btns',at($('a','b p',(p?'▶ Continue: ':l?'▶ Play: ':'▶ Play the whole playlist: ')+go[1]+(p?', from '+clock(p):'')),{href:fullLink(sub,go)})));
+ o.push($('div','page',L.map((x,k)=>{const c=inside(sub,x[0]),d=c.filter(i=>isDone(sub,i)).length,t=vAt(sub,x[0]),a=at($('a','',x[1]),{href:fullLink(sub,x)}),all=c.length&&d===c.length;a.append($('small','',hm(x[2]/3600)+(c.length?`, ${d} of ${c.length} parts done`:'')+(t?`, stopped at ${clock(t)}`:'')));
+  return $('div','it'+(all?' done':''),$('span','no',all?'✓':String(k+1)),a,t?at($('a','soft','From the start'),{href:fullLink(sub,x,true)}):$('span'))})));return o},
 all(){const sub=cur(),R=ROUTE[sub],I=INFO[sub],ok=i=>filter==='all'||(filter==='q')===I[i].q,o=[$('h1','','Play anything, without a plan')],l=U.last[sub];
  const every=Object.keys(I).filter(ok),rnd=()=>{const a=every.filter(i=>!isDone(sub,i));return(a.length?a:every)[Math.random()*(a.length||every.length)|0]};
  o.push($('p','soft','What you finish here also counts in your progress and in your plan.'),$('div','btns',l&&I[l]?at($('a','b p','▶ Continue: '+I[l].n.slice(0,60)),{href:link(sub,l,{free:true})}):null,btn('b','Play a random one',()=>{location.href=link(sub,rnd(),{free:true})}),btn('b','Chapters and search',()=>{if(HOME){location.hash='#'+sub;mini()}else location.href=BASE+'#'+sub})));
@@ -474,7 +489,7 @@ let late=false;const asking=()=>root.querySelector('[data-ok]'),typing=()=>/INPU
 root.addEventListener('focusout',()=>setTimeout(()=>{if(late&&tab!=='people'&&!root.querySelector('textarea'))redraw()},300));
 function sure(t,ask,f){const b=btn('b',t,()=>{if(b.dataset.ok)return f();b.dataset.ok=1;b.textContent=ask+' Press again';setTimeout(()=>{delete b.dataset.ok;b.textContent=t;if(late&&!asking())redraw()},5000)});return b}
 
-const TABS=[['today','Today'],['plan','Plan'],['all','All clips'],['tests','Tests'],['timer','Timer'],['remind','Reminders'],['progress','Progress']];
+const TABS=[['today','Today'],['plan','Plan'],['all','All clips'],['full','Full videos'],['tests','Tests'],['timer','Timer'],['remind','Reminders'],['progress','Progress']];
 function render(){paintDot();if(panel.hidden)return;late=false;const sub=cur(),me=S.users.find(x=>x.id===S.cur),y=panel.scrollTop,foc=root.activeElement?.dataset?.f;box.style.setProperty('--book',me&&SUBS&&sname(sub)?.color||'#12305c');
  const h=$('header','cloth'),pick=t=>()=>{tab=t;toasts.querySelectorAll('[data-brief]').forEach(e=>e.remove());SCREEN.edit=false;setup=null;SCREEN.re=null;render();panel.scrollTop=0};
  if(!me)tab='people';const f=$('span','face',me?me.n[0].toUpperCase():'');
