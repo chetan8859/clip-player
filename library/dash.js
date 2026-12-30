@@ -388,10 +388,12 @@ plan(){const sub=cur(),w=where();if(!w||SCREEN.edit)return SCREEN.setup(!!w);con
  return o.filter(Boolean)},
 
 full(){const sub=cur(),L=LEC(sub),o=[$('h1','','Full videos')];if(!L.length)return[...o,$('p','','The list did not load. Check the internet connection and open this page again.')];
- const l=L.find(x=>x[0]===U.vlast[sub])||null,p=l&&vAt(sub,l[0]),nx=l&&!p?L[L.indexOf(l)+1]||null:null,go=p?l:nx||l||L[0],all=L.reduce((a,x)=>a+x[2],0);
- o.push($('p','soft',`All ${L.length} lectures of the ${sname(sub).short} playlist, ${hm(all/3600)}. The next one follows by itself. What you watch here also counts in your progress and in your plan.`),$('div','btns',at($('a','b p',(p?'▶ Continue: ':l?'▶ Play: ':'▶ Play the whole playlist: ')+go[1]+(p?', from '+clock(p):'')),{href:fullLink(sub,go)})));
- o.push($('div','page',L.map((x,k)=>{const c=inside(sub,x[0]),d=c.filter(i=>isDone(sub,i)).length,t=vAt(sub,x[0]),a=at($('a','',x[1]),{href:fullLink(sub,x)}),all=c.length&&d===c.length;a.append($('small','',hm(x[2]/3600)+(c.length?`, ${d} of ${c.length} parts done`:'')+(t?`, stopped at ${clock(t)}`:'')));
-  return $('div','it'+(all?' done':''),$('span','no',all?'✓':String(k+1)),a,t?at($('a','soft','From the start'),{href:fullLink(sub,x,true)}):$('span'))})));return o},
+ const pls=[...new Set(L.map(x=>x[3]))],last=U.vlast[sub],lastIn=L.find(x=>x[0]===last)?.[3];o.push($('p','soft','The next lecture follows by itself. Parts of these videos that are also clips of your plan are ticked when you watch them here.'));
+ for(const g of pls){const M=L.filter(x=>x[3]===g),l=M.find(x=>x[0]===last)||M.find(x=>vAt(sub,x[0]))||null,p=l&&vAt(sub,l[0]),nx=l&&!p?M[M.indexOf(l)+1]||null:null,go=p?l:nx||l||M[0];
+  if(pls.length>1)o.push($('h2','',g||sname(sub).teacher+', revision playlist'));
+  o.push($('p','soft',`${num(M.length,'lecture')}, ${hm(M.reduce((a,x)=>a+x[2],0)/3600)}.`),$('div','btns',at($('a',last&&lastIn!==g?'b':'b p',(p?'▶ Continue: ':l?'▶ Play: ':'▶ Play the whole playlist: ')+go[1]+(p?', from '+clock(p):'')),{href:fullLink(sub,go)})));
+  o.push($('div','page',M.map((x,k)=>{const c=inside(sub,x[0]),d=c.filter(i=>isDone(sub,i)).length,t=vAt(sub,x[0]),a=at($('a','',x[1]),{href:fullLink(sub,x)}),all=c.length&&d===c.length;a.append($('small','',hm(x[2]/3600)+(c.length?`, ${d} of ${c.length} parts done`:'')+(t?`, stopped at ${clock(t)}`:'')));
+   return $('div','it'+(all?' done':''),$('span','no',all?'✓':String(k+1)),a,t?at($('a','soft','From the start'),{href:fullLink(sub,x,true)}):$('span'))})))}return o},
 all(){const sub=cur(),R=ROUTE[sub],I=INFO[sub],ok=i=>filter==='all'||(filter==='q')===I[i].q,o=[$('h1','','Play anything, without a plan')],l=U.last[sub];
  const every=Object.keys(I).filter(ok),rnd=()=>{const a=every.filter(i=>!isDone(sub,i));return(a.length?a:every)[Math.random()*(a.length||every.length)|0]};
  o.push($('p','soft','What you finish here also counts in your progress and in your plan.'),$('div','btns',l&&I[l]?at($('a','b p','▶ Continue: '+I[l].n.slice(0,60)),{href:link(sub,l,{free:true})}):null,btn('b','Play a random one',()=>{location.href=link(sub,rnd(),{free:true})}),btn('b','Chapters and search',()=>{if(HOME){location.hash='#'+sub;mini()}else location.href=BASE+'#'+sub})));
