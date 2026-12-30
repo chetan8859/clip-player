@@ -209,7 +209,7 @@ window.clipSteer=o=>{steered=o;if(all)parts()};window.clipPause=()=>{const[p]=pa
 window.clipPlaying=()=>$('pp').dataset.on==='true'&&!cur;window.clipTime=()=>!cur&&!ex&&fresh&&Q&&Q.getCurrentTime?Q.getCurrentTime():null;
 // full lectures, in the order of the playlist
 async function lectures(){const me=clip;if(!window.LECTURES)await new Promise(r=>{const s=document.createElement('script');s.src='library/data/lectures.js';s.onload=s.onerror=r;document.head.append(s)});if(clip!==me)return;
- const L=(window.LECTURES?.[SUB||'afm']||[]).map(([v,n,e])=>({id:'',v,n,s:0,e,full:true})),i=L.findIndex(x=>x.v===clip.v),P=L[i-1]||null,N=i<0?null:L[i+1]||null;onward=N;place_=i<0?'Full lecture':`Full lecture ${i+1} of ${L.length}`;label();
+ const every=window.LECTURES?.[SUB||'afm']||[],mine=every.find(x=>x[0]===clip.v)?.[3],L=every.filter(x=>x[3]===mine).map(([v,n,e])=>({id:'',v,n,s:0,e,full:true})),i=L.findIndex(x=>x.v===clip.v),P=L[i-1]||null,N=i<0?null:L[i+1]||null;onward=N;place_=i<0?'Full lecture':`Full lecture ${i+1} of ${L.length}`;label();
  const set=(b,x,w)=>{const o=$(b);o.hidden=!x;o.disabled=false;if(!x)return;const t=document.createElement('small'),m=document.createElement('span');t.textContent=w;m.textContent=x.n;o.replaceChildren(t,m);o.onclick=()=>go(x)},icon=(b,x,w)=>{const o=$(b);o.disabled=!x;o.title=x?w+': '+x.n:'';o.onclick=()=>go(x)};
  set('pv',P,'◀ Previous full lecture');set('nx',N,'Next full lecture ▶');set('nx2',N,'Next full lecture ▶');icon('pb',P,'Previous full lecture');icon('nb',N,'Next full lecture');$('nav').hidden=i<0;
  if(window.clipNow?.full!==clip.v){window.clipNow={sub:SUB||'afm',id:'',full:clip.v,pl:PL||'f'};dispatchEvent(new Event('clipnow'))}}
