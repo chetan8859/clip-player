@@ -1,4 +1,11 @@
-// Shows reminders and opens the dashboard when one is tapped. It stores nothing and does not touch page loading.
+// Shows reminders and study calls, also when every page is closed, and opens the dashboard when one is tapped. It does not touch page loading.
+// The store only says "call" or "note" and the time. What the message says comes from this device: the page leaves it in the database 'study-ring'.
 self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('notificationclick',e=>{e.notification.close();const to=e.notification.data||self.registration.scope;
- e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{const w=l.find(c=>c.url.startsWith(self.registration.scope))||l[0];return w?w.focus():self.clients.openWindow(to)}))});
+const state=()=>new Promise(ok=>{const o=indexedDB.open('study-ring',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>ok(null);o.onsuccess=()=>{const d=o.result,q=d.transaction('s').objectStore('s').get('now');q.onsuccess=()=>{ok(q.result||null);d.close()};q.onerror=()=>{ok(null);d.close()}}});
+const windows=()=>self.clients.matchAll({type:'window',includeUncontrolled:true});
+self.addEventListener('push',e=>e.waitUntil((async()=>{let d={};try{d=e.data.json()}catch{}const s=await state(),k=['call','note','class'].includes(d.k)?d.k:'note',busy=k!=='class'&&s&&Date.now()-s.last<12e5;
+ const own=k==='class'?s?.classes?.[d.t]:s?.day===new Date().toDateString()?s.next:'',title=busy?'You are studying. Well done':k==='call'?'📞 Study call':k==='class'?'Your class starts soon':'Time to study';
+ for(const c of await windows())c.postMessage({ring:d});
+ await self.registration.showNotification(title,{body:busy?'Go on like this.':own||(k==='call'?'Your study time has come. Tap to start.':k==='class'?'Get ready for the class.':'You have not studied for a while. Tap to go on.'),tag:'study-'+(k==='class'?'class':'call'),renotify:!busy,silent:busy,requireInteraction:k==='call'&&!busy,vibrate:busy?[]:k==='call'?[900,400,900,400,900,400,900,400,900]:[300,150,300],icon:'icon.png',badge:'icon.png',data:self.registration.scope,...(busy||k==='class'?{}:{actions:[{action:'go',title:'Start studying'}]})})})()));
+self.addEventListener('notificationclick',e=>{e.notification.close();const to=e.notification.data||self.registration.scope,call=/^study-call/.test(e.notification.tag);
+ e.waitUntil(windows().then(async l=>{const w=l.find(c=>c.url.startsWith(self.registration.scope))||l[0];if(!w)return self.clients.openWindow(to+(call?'?go=1':''));await w.focus();if(call)w.postMessage({answer:1})}))});
