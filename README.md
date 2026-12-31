@@ -7,7 +7,7 @@ Long YouTube lectures cut into small parts: one clip per concept and one per que
 | Study library with the study dashboard: plan, timer, reminders, progress | https://chetan8859.github.io/clip-player/library/ |
 | Clip player: opens from a clip link | https://chetan8859.github.io/clip-player/ |
 
-Subjects: CA Final AFM (18 lectures, 15 chapters, 1,103 concepts, 423 questions) and CA Final FR (30 chapters, 1,728 clips). FR's voices are in a second repo, `clip-player-voices`, because of their size.
+Subjects: CA Final AFM by CA Ajay Agarwal (18 lectures, 15 chapters, 1,103 concepts, 423 questions), CA Final AFM Concept Brahmastra by CA Nitin Guru (id `afmn`: 7 videos, 14 chapters, 467 concepts, 98 questions) and CA Final FR (30 chapters, 1,728 clips). The voices of FR and `afmn` are in a second repo, `clip-player-voices`, because of their size.
 
 This file explains how each piece is made, so that another subject or a new feature can be added later.
 
@@ -214,6 +214,17 @@ Tools: Python 3 with `edge-tts`, `pymupdf`, `pillow`, `numpy` and `xlsxwriter`; 
 6. Add the subject's study route to `build_plan.py` (order of chapters, hours, reasons) and run it, then run `mix.mjs` (section 10: it fixes after which concept each question comes). Without `plan-<id>.js` the dashboard cannot plan that subject.
 
 To ask an AI assistant for it: *"Read the README of the clip-player repo. Make the subject [name] from this playlist: [link], the same way as AFM."*
+
+### Learned with the third book (December 2026)
+
+- **Long videos.** Split a video of more than about 2 hours into parts of about 90 minutes, one writer for each part. The transcript of a part goes on for 15 minutes after its end, so the last clip can finish. Clip numbers keep the letter of the part (`02c-C05`); the player reads only the first two digits. At the end the parts are joined into one file per lecture.
+- **Two people for every part.** One agent writes, another one checks every record against the board photos. Only then the easy versions are written.
+- **When the teacher seems wrong.** Work the question out yourself. The note keeps the teacher's figures, says what to write in the exam, and puts the doubt in `check`.
+- **Board photos.** The part of the picture that shows the board is different for each teacher: change the crop in `sheets.py`, and leave the teacher's face out of the comparison.
+- **No English subtitles.** YouTube gives none for videos of about 9 hours and more. Write from the Hindi text. For the word search, add the Hindi spelling of special terms to `HAND` in `build_words.py`.
+- **Two books of one paper.** `pairs()` in `dash.js` lists which two subjects can share a plan.
+- **A book with only full videos.** Put `"full": <number of videos>` into its line in `subjects.js` and give it an empty data and plan file. It is shown on the shelf until its clips are ready.
+- **Test.** YouTube may show adverts for up to a minute in a test window. Press play only when the video is not playing; a second press pauses it.
 
 ## 7. How to change something and put it online
 
