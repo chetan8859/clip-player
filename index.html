@@ -87,7 +87,7 @@ const $=i=>document.getElementById(i);let h=new URLSearchParams(location.hash.le
 // &sub=<subject>: that subject's parts.json and a/ folder sit in a folder of the same name. AFM links have none.
 const SUB=/^[a-z]{2,8}$/.test(h.get('sub')||'')?h.get('sub'):'',DIR=SUB?SUB+'/':'';
 const PL=/^[1f]$/.test(h.get('pl')||'')?h.get('pl'):'';
-const ID=/^[\w-]{11}$/,KEY=/^\d\d-(C\d+|Q\d+\.\d+\.\d+)$/,mute=h.get('m')==='1';
+const ID=/^[\w-]{11}$/,KEY=/^\d\d[a-z]?-(C\d+|Q\d+\.\d+\.\d+)$/,mute=h.get('m')==='1';
 const store={get:(k,d)=>{try{return localStorage.getItem(k)||d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 let clip,cs,fresh=true,loadAt=0;   // fresh: the video has reached this clip (false for a moment after Next or Previous)
 function read(){clip={v:h.get('v')||'',s:+h.get('s')||0,e:+h.get('e')||0,n:h.get('n')||'Clip',k:KEY.test(h.get('k')||'')?h.get('k'):'',full:h.get('fl')==='1'};
