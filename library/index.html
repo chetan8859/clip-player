@@ -80,7 +80,10 @@ const mmss=s=>(s>=3600?(s/3600|0)+':'+String((s/60|0)%60).padStart(2,'0'):(s/60|
 const link=(c,h,...k)=>{const a=el('a',c,...k);a.href=h;return a};
 const num=(n,w)=>n+' '+w+(n===1?'':'s'),len=s=>s<60?s+' sec':Math.round(s/60)+' min';
 const url=(d,x,easy)=>{const u=new URLSearchParams({v:d.v[x[1]],s:x[2],e:x[3],n:x[4].slice(0,90)}),con=x[0].includes('-C');if(con)u.set('k',x[0]);if(easy)u.set('x','1');if(x[5])u.set('c',x[5]);if(d.id!=='afm')u.set('sub',d.id);return d.player+'?'+u};
-const out=(c,h,t)=>{const a=link(c,h,t);a.target='_blank';a.rel='noopener';return a};
+// a clip opens in this tab, so Back in the player comes back here. The place (scroll, open topics) is kept for that
+const PL_='lib-place',keep=()=>{try{sessionStorage.setItem(PL_,JSON.stringify({h:location.hash,y:scrollY,o:[...app.querySelectorAll('details')].map((d,i)=>d.open?i:-1).filter(i=>i>=0)}))}catch{}};
+const putBack=()=>{let p;try{p=JSON.parse(sessionStorage.getItem(PL_));sessionStorage.removeItem(PL_)}catch{}if(!p||p.h!==location.hash)return;const l=[...app.querySelectorAll('details')];l.forEach((d,i)=>{d.open=p.o.includes(i)});setTimeout(()=>scrollTo(0,p.y),60)};
+const out=(c,h,t)=>{const a=link(c,h,t);a.addEventListener('click',keep);return a};
 // one lecture of the word search: its clips with the moments; a moment starts 4 seconds early and runs to the end of its clip
 function saidIn(d,D,v,ts,open){const t=el('details','',el('summary','',el('b','',D.t[v]),el('span','',num(ts.length,'time')))),items=d.by[v]||[];let done=false;
  const go=(x,s)=>{const u=new URLSearchParams({v:d.v[v],s:Math.max(x?x[2]:0,s-4),e:x?x[3]:s+120,n:x?x[4].slice(0,90):D.t[v]+', '+mmss(s)});if(d.id!=='afm')u.set('sub',d.id);return d.player+'?'+u};
@@ -98,11 +101,16 @@ function topics(d,list,open){const b=el('div','ledger ruled');list.forEach(([n,a
 
 function shelf(){document.title='Study library';
  app.replaceChildren(el('main','wrap',Object.assign(el('h1','','Study library'),{style:'padding-top:36px'}),el('ul','shelf',...SUBJECTS.map(s=>{
-  const b=link('book cloth','#'+s.id,el('span','label',el('strong','',s.name),el('span','',s.course),el('span','',num(s.ch,'chapter')),el('span','',s.teacher)));b.style.setProperty('--book',s.color);return el('li','',b)})),installBox()))}
+  const b=link('book cloth','#'+s.id,el('span','label',el('strong','',s.name),el('span','',s.course),el('span','',s.full?num(s.full,'full video'):num(s.ch,'chapter')),el('span','',s.teacher)));b.style.setProperty('--book',s.color);return el('li','',b)})),installBox()))}
 // the browser may allow installing only after the page is drawn
 function installBox(){const I=window.StudyInstall,w=el('div','inst');if(!I||I.app())return w;const b=el('button','',I.name),p=el('p','','Opens like an app, with its own icon and without the address bar.');b.type='button';p.setAttribute('role','status');b.onclick=async()=>{const r=await I.go();p.textContent=r==='yes'?'Installed. Look for the Study icon.':r==='no'?'Not installed. You can do it any time.':r};w.append(b,p);return w}
 addEventListener('installable',()=>{const o=document.querySelector('.inst');if(o&&window.StudyInstall.app())o.replaceWith(installBox())});
 
+// a book that has only full videos so far
+const hm=n=>{const m=Math.round(n/60),h=m/60|0;return[h&&h+' h',m%60&&m%60+' min'].filter(Boolean).join(' ')};
+async function fullBook(s){document.title=s.name;if(!window.LECTURES)await new Promise(r=>{const e=document.createElement('script');e.src='data/lectures.js';e.onload=e.onerror=r;document.head.append(e)});if(location.hash.slice(1).split('/')[0]!==s.id)return;
+ const L=window.LECTURES?.[s.id]||[];app.replaceChildren(cover(s,s.name,`${s.course}, ${s.teacher}`,[['All subjects','#']]),el('main','wrap',el('h2','','Full videos'),el('p','',L.length?`${num(L.length,'video')}, ${hm(L.reduce((a,x)=>a+x[2],0))}. Each video goes on where you stopped.`:'The list did not load. Check the internet connection, then reload the page.'),
+  el('ul','clips hits',...L.map(x=>{const u=new URLSearchParams({v:x[0],s:0,e:x[2],n:x[1],fl:1,pl:'f',sub:s.id}),a=out('play','../?'+u,x[1]);a.addEventListener('click',()=>{a.href=window.fullHref?.(s.id,x)||a.href});return el('li','',a,el('span','info',hm(x[2])))}))))}
 function subject(s,d){document.title=s.name;
  const box=el('input');box.type='search';box.placeholder='For example: beta, hedge ratio, swap';box.autocomplete='off';
  const body=el('div'),chapters=el('div','ledger ruled',el('div','cols',el('span'),el('span','','Chapter'),el('span','num','Concepts'),el('span','num','Questions')),
@@ -132,8 +140,11 @@ function chapter(s,d,c){document.title=c.n+', '+s.short;const i=d.ch.indexOf(c),
 
 const at={};let now=location.hash;
 async function route(){at[now]=scrollY;const here=now=location.hash,[id,ch]=here.slice(1).split('/'),s=SUBJECTS.find(x=>x.id===id);if(!s)return shelf(),scrollTo(0,at[here]||0);
+ if(s.full){await fullBook(s);return putBack()}
  let d;try{d=await load(id)}catch{if(now===here)app.replaceChildren(el('main','wrap',el('p','note',`${s.name} did not load. Check the internet connection, then reload the page.`),link('','#','All subjects')));return}
- if(now!==here)return;const c=d.ch.find(x=>x.id===ch);c?chapter(s,d,c):subject(s,d);scrollTo(0,c?0:at[here]||0)}
+ if(now!==here)return;let c=d.ch.find(x=>x.id===ch);
+ // #afm/06-C13 : the chapter of that clip, with its topic open (Back from a clip that was opened in its own tab)
+ if(!c&&/^\d\d[a-z]?-[CQ]/.test(ch||'')){const has=l=>l.some(([,a])=>a.some(x=>x[0]===ch));c=d.ch.find(c=>has(c.t)||has(c.m));if(c){history.replaceState(history.state,'','#'+id+'/'+c.id);now=location.hash;chapter(s,d,c);const all=[...c.t,...c.m],i=all.findIndex(([,a])=>a.some(x=>x[0]===ch)),t=app.querySelectorAll('details')[i];if(t){t.open=true;setTimeout(()=>t.scrollIntoView({block:'start'}),60)}return}}c?chapter(s,d,c):subject(s,d);scrollTo(0,c?0:at[here]||0);putBack()}
 history.scrollRestoration='manual';addEventListener('hashchange',route);route();
 }
 </script><script src="dash.js"></script></body></html>
